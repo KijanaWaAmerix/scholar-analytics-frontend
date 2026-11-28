@@ -23,7 +23,8 @@ const showError = (message) => { $('lpError').textContent = message || ''; };
 const currentDesign = () => designs.find((d) => d.key === $('lpDesign').value);
 
 /* "8" and "grade 8" both become "Grade 8" */
-const gradeLabel = (g) => (/^\d/.test(String(g)) ? `Grade ${g}` : String(g).replace(/^grade\b/i, 'Grade'));
+/* Pre-Primary 1 designs carry grade 0 */
+const gradeLabel = (g) => (/^(grade\s*)?0$/i.test(String(g).trim()) ? 'PP1' : /^\d/.test(String(g)) ? `Grade ${g}` : String(g).replace(/^grade\b/i, 'Grade'));
 
 /* ── Remember school and teacher on this device ───────────── */
 const SAVE_KEY = `sa_plan_title_${user?._id || user?.id || user?.email || 'user'}`;
@@ -54,7 +55,7 @@ const loadDesigns = async () => {
     return;
   }
   const grades = [...new Set(designs.map((d) => String(d.grade)))].sort((a, b) => Number(a) - Number(b));
-  $('lpPickGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">Grade ${esc(g)}</option>`).join('');
+  $('lpPickGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">${esc(gradeLabel(g))}</option>`).join('');
   fillSubjects();
   onDesignChange();
 };

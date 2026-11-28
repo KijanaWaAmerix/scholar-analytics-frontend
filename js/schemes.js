@@ -10,6 +10,9 @@ initSidebar(user);
 
 const $ = (id) => document.getElementById(id);
 
+/* Pre-Primary 1 designs carry grade 0 */
+const gradeName = (g) => (Number(g) === 0 ? 'PP1' : `Grade ${g}`);
+
 /* Which document this page makes: scheme, plans or record */
 const PAGE = document.body.dataset.doc || 'scheme';
 if (PAGE !== 'scheme') document.querySelector('.sch-toggle')?.remove();
@@ -81,7 +84,7 @@ const loadDesigns = async () => {
 
   /* Grade first; the subjects shown are the ones of that grade only */
   const grades = [...new Set(designs.map((d) => String(d.grade)))].sort((a, b) => Number(a) - Number(b));
-  $('schPickGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">Grade ${esc(g)}</option>`).join('');
+  $('schPickGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">${esc(gradeName(g))}</option>`).join('');
   fillSubjects();
 
   onDesignChange();
@@ -208,7 +211,7 @@ const onDesignChange = () => {
 
   /* The title follows the chosen design, and can still be edited */
   $('schArea').value  = design.learningArea || '';
-  $('schGrade').value = `Grade ${design.grade}`;
+  $('schGrade').value = gradeName(design.grade);
 };
 
 /* ══════════════════════════════════════════════════════════
@@ -463,7 +466,7 @@ const titleProblem = (t) => {
 };
 
 /* "8" and "grade 8" both become "Grade 8" */
-const gradeLabel = (g) => (/^\d/.test(g) ? `Grade ${g}` : g.replace(/^grade\b/i, 'Grade'));
+const gradeLabel = (g) => (/^(grade\s*)?0$/i.test(String(g).trim()) ? 'PP1' : /^\d/.test(g) ? `Grade ${g}` : g.replace(/^grade\b/i, 'Grade'));
 
 /* ══════════════════════════════════════════════════════════
    BUILD THE DOCUMENTS
