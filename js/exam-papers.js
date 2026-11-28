@@ -22,7 +22,8 @@ const esc = (value) =>
 
 const showError = (message) => { $('epError').textContent = message || ''; };
 const currentDesign = () => designs.find((d) => d.key === $('epDesign').value);
-const gradeLabel = (g) => (/^\d/.test(String(g)) ? `Grade ${g}` : String(g).replace(/^grade\b/i, 'Grade'));
+/* Pre-Primary 1 designs carry grade 0 */
+const gradeLabel = (g) => (/^(grade\s*)?0$/i.test(String(g).trim()) ? 'PP1' : /^\d/.test(String(g)) ? `Grade ${g}` : String(g).replace(/^grade\b/i, 'Grade'));
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 /* ── Remember school on this device ───────────────────────── */
@@ -54,7 +55,7 @@ const loadDesigns = async () => {
   designs = res.data.designs || [];
   if (!designs.length) { $('epDesign').innerHTML = '<option value="">No designs available</option>'; return; }
   const grades = [...new Set(designs.map((d) => String(d.grade)))].sort((a, b) => Number(a) - Number(b));
-  $('epPickGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">Grade ${esc(g)}</option>`).join('');
+  $('epPickGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">${esc(gradeLabel(g))}</option>`).join('');
   fillAreas();
   renderTopics();
 };
