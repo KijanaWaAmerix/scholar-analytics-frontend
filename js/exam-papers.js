@@ -11,6 +11,9 @@ initSidebar(user);
 
 const $ = (id) => document.getElementById(id);
 
+/* PP1 (0) then PP2 (-1) come before Grade 1 */
+const gradeRank = (g) => (Number(g) === 0 ? -2 : Number(g) === -1 ? -1 : Number(g));
+
 let designs = [];
 let paper   = null;   /* { design, mcq:[], structured:[], totals, bands, short } */
 let writing = false;
@@ -22,8 +25,8 @@ const esc = (value) =>
 
 const showError = (message) => { $('epError').textContent = message || ''; };
 const currentDesign = () => designs.find((d) => d.key === $('epDesign').value);
-/* Pre-Primary 1 designs carry grade 0 */
-const gradeLabel = (g) => (/^(grade\s*)?0$/i.test(String(g).trim()) ? 'PP1' : /^\d/.test(String(g)) ? `Grade ${g}` : String(g).replace(/^grade\b/i, 'Grade'));
+/* Pre-Primary designs carry grade 0 (PP1) and -1 (PP2) */
+const gradeLabel = (g) => (/^(grade\s*)?0$/i.test(String(g).trim()) ? 'PP1' : /^(grade\s*)?-1$/i.test(String(g).trim()) ? 'PP2' : /^\d/.test(String(g)) ? `Grade ${g}` : String(g).replace(/^grade\b/i, 'Grade'));
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 /* ── Remember school on this device ───────────────────────── */
@@ -54,7 +57,7 @@ const loadDesigns = async () => {
   }
   designs = res.data.designs || [];
   if (!designs.length) { $('epDesign').innerHTML = '<option value="">No designs available</option>'; return; }
-  const grades = [...new Set(designs.map((d) => String(d.grade)))].sort((a, b) => Number(a) - Number(b));
+  const grades = [...new Set(designs.map((d) => String(d.grade)))].sort((a, b) => gradeRank(a) - gradeRank(b));
   $('epPickGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">${esc(gradeLabel(g))}</option>`).join('');
   fillAreas();
   renderTopics();
