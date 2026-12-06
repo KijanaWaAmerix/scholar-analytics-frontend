@@ -482,12 +482,19 @@ const lessonFor = (r) => lessonData?.map[`${r.subStrandId}:${r.lessonInSubStrand
 
 /* A short lesson title from the outcome: "explain the importance of science" -> "Importance of science" */
 const focusOf = (c) => {
+  if (c?.focus) return c.focus;
   const list = (c?.outcomes || []).map((o) => String(o || '').trim()).filter(Boolean);
   const pick = list.find((o) => !/^(show|appreciate|value|develop|display|demonstrate)\s+(interest|appreciation|awareness|love|respect|curiosity)/i.test(o)) || list[0];
   if (!pick) return '';
   let t = pick.replace(/^(to\s+)?[a-z]+(\s+and\s+[a-z]+)?\s+(the\s+|a\s+|an\s+)?/i, '').replace(/[.;:,\s]+$/, '');
   if (t.length > 70) t = t.slice(0, 70).replace(/\s+\S*$/, '') + '…';
   return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+};
+
+/* One plain question for the lesson (no bullet), rotating through the sub-strand's questions */
+const kiqOf = (c, r) => {
+  const q = (c.kiqs || []).filter(Boolean);
+  return q.length ? q[((r.lessonInSubStrand || 1) - 1) % q.length].replace(/^[•\-\d.)\s]+/, '') : '';
 };
 
 const bullets = (items) => (items || []).map((i) => `• ${i}`).join('\n');
@@ -526,7 +533,7 @@ const buildSchemeSpec = (t, rows, withDates = false) => {
       r.strand, focusOf(c) ? `${r.subStrand}\n${focusOf(c)}` : r.subStrand,
       c ? bullets(c.outcomes) : '',
       c ? bullets(c.experiences) : '',
-      c ? bullets(c.kiqs) : '',
+      c ? kiqOf(c, r) : '',
       c ? runOn(resourcesOf(r, c)) : '',
       c ? bullets(c.assessment) : '',
       '',

@@ -4,7 +4,7 @@
    Handles: Offline caching, background sync
 ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME    = 'scholar-analytics-v8';
+const CACHE_NAME    = 'scholar-analytics-v9';
 const API_BASE      = 'https://scholar-analytics-api.onrender.com';
 
 
