@@ -10,8 +10,11 @@ initSidebar(user);
 
 const $ = (id) => document.getElementById(id);
 
-/* Pre-Primary 1 designs carry grade 0 */
-const gradeName = (g) => (Number(g) === 0 ? 'PP1' : `Grade ${g}`);
+/* PP1 (0) then PP2 (-1) come before Grade 1 */
+const gradeRank = (g) => (Number(g) === 0 ? -2 : Number(g) === -1 ? -1 : Number(g));
+
+/* Pre-Primary designs carry grade 0 (PP1) and -1 (PP2) */
+const gradeName = (g) => (Number(g) === 0 ? 'PP1' : Number(g) === -1 ? 'PP2' : `Grade ${g}`);
 
 /* Which document this page makes: scheme, plans or record */
 const PAGE = document.body.dataset.doc || 'scheme';
@@ -83,7 +86,7 @@ const loadDesigns = async () => {
   }
 
   /* Grade first; the subjects shown are the ones of that grade only */
-  const grades = [...new Set(designs.map((d) => String(d.grade)))].sort((a, b) => Number(a) - Number(b));
+  const grades = [...new Set(designs.map((d) => String(d.grade)))].sort((a, b) => gradeRank(a) - gradeRank(b));
   $('schPickGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">${esc(gradeName(g))}</option>`).join('');
   fillSubjects();
 
@@ -466,7 +469,7 @@ const titleProblem = (t) => {
 };
 
 /* "8" and "grade 8" both become "Grade 8" */
-const gradeLabel = (g) => (/^(grade\s*)?0$/i.test(String(g).trim()) ? 'PP1' : /^\d/.test(g) ? `Grade ${g}` : g.replace(/^grade\b/i, 'Grade'));
+const gradeLabel = (g) => (/^(grade\s*)?0$/i.test(String(g).trim()) ? 'PP1' : /^(grade\s*)?-1$/i.test(String(g).trim()) ? 'PP2' : /^\d/.test(g) ? `Grade ${g}` : g.replace(/^grade\b/i, 'Grade'));
 
 /* ══════════════════════════════════════════════════════════
    BUILD THE DOCUMENTS
