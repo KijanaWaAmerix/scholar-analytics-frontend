@@ -497,6 +497,14 @@ const kiqOf = (c, r) => {
   return q.length ? q[((r.lessonInSubStrand || 1) - 1) % q.length].replace(/^[•\-\d.)\s]+/, '') : '';
 };
 
+/* "By the end of the lesson the learner should be able to:" then a) b) c) */
+const lettered = (items) => {
+  const list = (items || []).map((o) => String(o || '').trim().replace(/^[•\-\d.)\s]+/, '').replace(/^[a-z]\)\s+/i, '')).filter(Boolean);
+  if (!list.length) return '';
+  const lines = list.map((o, i) => `${String.fromCharCode(97 + i)}) ${o.charAt(0).toUpperCase()}${o.slice(1).replace(/[\s;,]+$/, '')}${/[.?!]$/.test(o) ? '' : '.'}`);
+  return `By the end of the lesson the learner should be able to:\n${lines.join('\n')}`;
+};
+
 const bullets = (items) => (items || []).map((i) => `• ${i}`).join('\n');
 /* A long list of resources runs on in one paragraph, so it does not make the row tall */
 const runOn = (items) => ((items || []).length > 3 ? items.join('; ') : bullets(items));
@@ -531,7 +539,7 @@ const buildSchemeSpec = (t, rows, withDates = false) => {
       first ? weekLabel(r) : '', String(r.lessonOfWeek),
       ...(withDates ? [dateLabel(r)] : []),
       r.strand, focusOf(c) ? `${r.subStrand}\n${focusOf(c)}` : r.subStrand,
-      c ? bullets(c.outcomes) : '',
+      c ? lettered(c.outcomes) : '',
       c ? bullets(c.experiences) : '',
       c ? kiqOf(c, r) : '',
       c ? runOn(resourcesOf(r, c)) : '',
@@ -555,7 +563,7 @@ const buildSchemeSpec = (t, rows, withDates = false) => {
       [['TEACHER', t.teacher],      ['GRADE', t.grade]],
       [['TSC NO.', t.tsc],          ['TERM / YEAR', `Term ${t.term} / ${t.year}`]],
     ],
-    columns: DocExport.fitWidths(columns, body, flex),
+    columns: DocExport.fitWidths(columns, body, flex).map((c) => (c.header === 'Specific learning outcomes' ? { ...c, hang: true } : c)),
     rows   : body,
     endLine: 'REFLECTION / INSPECTOR:',
   };
