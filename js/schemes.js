@@ -529,6 +529,8 @@ const buildSchemeSpec = (t, rows, withDates = false) => {
 
   return {
     orientation: 'landscape',
+    font       : 'times',
+    fillPages  : true,
     title      : 'SCHEME OF WORK',
     subtitle   : `${gradeLabel(t.grade)} ${t.area} – TERM ${t.term} – ${t.year}`.toUpperCase(),
     meta: [
