@@ -123,6 +123,23 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
       const columnStyles = {};
       spec.columns.forEach((c, i) => { columnStyles[i] = { cellWidth: (usable * c.width) / 100 }; });
 
+      /* a) b) c) lines wrap with a hanging indent: the letter sits alone and the text lines up under itself */
+      const cellPad = spec.fillPages ? 1.4 : 1.8;
+      doc.setFont(family, 'normal');
+      doc.setFontSize(fontSize);
+      const spaceW = doc.getTextWidth(' ') || 1;
+      const hang = (text, colPct) => {
+        const avail = (usable * colPct) / 100 - cellPad * 2 - 0.6;
+        return String(text).split('\n').map((line) => {
+          const m = /^([a-z]\))\s+(.*)$/.exec(line);
+          if (!m) return line;
+          const gap = Math.ceil((doc.getTextWidth(m[1] + ' ') + 1.2) / spaceW);
+          const indent = ' '.repeat(gap);
+          const parts = doc.splitTextToSize(m[2], avail - gap * spaceW);
+          return parts.map((p, k) => (k === 0 ? `${m[1]}${' '.repeat(Math.max(1, gap - Math.round(doc.getTextWidth(m[1]) / spaceW)))}${p}` : indent + p)).join('\n');
+        }).join('\n');
+      };
+
       const body = spec.rows.map((row) =>
         row.band !== undefined
           ? [{
@@ -130,7 +147,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
               colSpan: spec.columns.length,
               styles: { halign: 'center', fontStyle: 'bold', fontSize: fontSize + 1.5, cellPadding: 3 },
             }]
-          : row.map((cell) => forPdf(cell))
+          : row.map((cell, ci) => (spec.columns[ci] && spec.columns[ci].hang ? hang(forPdf(cell), spec.columns[ci].width) : forPdf(cell)))
       );
 
       doc.autoTable({
@@ -141,7 +158,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
         showHead: 'everyPage',
         rowPageBreak: spec.fillPages ? 'auto' : 'avoid',
         margin: { left: MARGIN, right: MARGIN, bottom: spec.fillPages ? 12 : 14 },
-        styles: { ...lineStyles, font: family, fontSize, cellPadding: spec.fillPages ? 1.4 : 1.8, valign: 'top', overflow: 'linebreak' },
+        styles: { ...lineStyles, font: family, fontSize, cellPadding: cellPad, valign: 'top', overflow: 'linebreak' },
         headStyles: { ...lineStyles, fontStyle: 'bold', fontSize: fontSize - (big ? 1.0 : 0.4), valign: 'middle' },
         columnStyles,
       });
