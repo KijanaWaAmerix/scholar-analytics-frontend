@@ -538,7 +538,7 @@ const buildSchemeSpec = (t, rows, withDates = false) => {
     body.push([
       first ? weekLabel(r) : '', String(r.lessonOfWeek),
       ...(withDates ? [dateLabel(r)] : []),
-      r.strand, focusOf(c) ? `${r.subStrand}\n${focusOf(c)}` : r.subStrand,
+      r.strand, (focusOf(c) && focusOf(c).toLowerCase() !== String(r.subStrand).toLowerCase()) ? `${r.subStrand}\n${focusOf(c)}` : r.subStrand,
       c ? lettered(c.outcomes) : '',
       c ? bullets(c.experiences) : '',
       c ? kiqOf(c, r) : '',
