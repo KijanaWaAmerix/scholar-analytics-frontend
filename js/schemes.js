@@ -480,6 +480,16 @@ const dateLabel = (r) => `${r.day.charAt(0)}${r.day.slice(1).toLowerCase()} ${fm
 /* Written lessons win; otherwise what the curriculum design itself says for this lesson (sent with the scheme) */
 const lessonFor = (r) => lessonData?.map[`${r.subStrandId}:${r.lessonInSubStrand}`]?.content || r.fromDesign || null;
 
+/* A short lesson title from the outcome: "explain the importance of science" -> "Importance of science" */
+const focusOf = (c) => {
+  const list = (c?.outcomes || []).map((o) => String(o || '').trim()).filter(Boolean);
+  const pick = list.find((o) => !/^(show|appreciate|value|develop|display|demonstrate)\s+(interest|appreciation|awareness|love|respect|curiosity)/i.test(o)) || list[0];
+  if (!pick) return '';
+  let t = pick.replace(/^(to\s+)?[a-z]+(\s+and\s+[a-z]+)?\s+(the\s+|a\s+|an\s+)?/i, '').replace(/[.;:,\s]+$/, '');
+  if (t.length > 70) t = t.slice(0, 70).replace(/\s+\S*$/, '') + '…';
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : '';
+};
+
 const bullets = (items) => (items || []).map((i) => `• ${i}`).join('\n');
 /* A long list of resources runs on in one paragraph, so it does not make the row tall */
 const runOn = (items) => ((items || []).length > 3 ? items.join('; ') : bullets(items));
@@ -513,7 +523,7 @@ const buildSchemeSpec = (t, rows, withDates = false) => {
     body.push([
       first ? weekLabel(r) : '', String(r.lessonOfWeek),
       ...(withDates ? [dateLabel(r)] : []),
-      r.strand, r.subStrand,
+      r.strand, focusOf(c) ? `${r.subStrand}\n${focusOf(c)}` : r.subStrand,
       c ? bullets(c.outcomes) : '',
       c ? bullets(c.experiences) : '',
       c ? bullets(c.kiqs) : '',
