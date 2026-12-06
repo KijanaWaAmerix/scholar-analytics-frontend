@@ -76,7 +76,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
       const big    = spec.orientation === 'landscape';
       const family = spec.font || 'helvetica';
       /* Times sets smaller than Helvetica at the same size */
-      const grow   = family === 'times' ? 0.7 : 0;
+      const grow   = family === 'times' ? 1.0 : 0;
 
       /* Title */
       doc.setTextColor(0, 0, 0);
@@ -119,7 +119,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
       });
 
       /* Main table */
-      const fontSize = (big ? 8.6 : 10) + grow;
+      const fontSize = (big ? 9.6 : 10) + grow;
       const columnStyles = {};
       spec.columns.forEach((c, i) => { columnStyles[i] = { cellWidth: (usable * c.width) / 100 }; });
 
