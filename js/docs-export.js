@@ -23,6 +23,8 @@
      rows        : [ ['1','1',...] , { band:'HALF TERM · 16 Feb – 20 Feb' } ],
      extra       : { columns:[{header,width}], rows:[[...]] }     (optional second table, e.g. sign-off)
      endLine     : 'REFLECTION / INSPECTOR:'                      (optional)
+     font        : 'times'                                        (optional, default 'helvetica'; a serif look)
+     fillPages   : true                                           (optional: rows may run over the page end, so no gap is left)
    }
 ═══════════════════════════════════════════════════════════ */
 
@@ -72,10 +74,13 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
       const pageH  = doc.internal.pageSize.getHeight();
       const usable = pageW - MARGIN * 2;
       const big    = spec.orientation === 'landscape';
+      const family = spec.font || 'helvetica';
+      /* Times sets smaller than Helvetica at the same size */
+      const grow   = family === 'times' ? 0.7 : 0;
 
       /* Title */
       doc.setTextColor(0, 0, 0);
-      doc.setFont('helvetica', 'bold');
+      doc.setFont(family, 'bold');
       doc.setFontSize(big ? 17 : 16);
       doc.text(forPdf(spec.title), pageW / 2, MARGIN + 6, { align: 'center' });
       doc.setFontSize(big ? 11.5 : 11);
@@ -104,7 +109,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
         body: metaBody,
         theme: 'grid',
         margin: { left: MARGIN, right: MARGIN },
-        styles: { ...lineStyles, font: 'helvetica', fontSize: big ? 10.5 : 10.5, cellPadding: 2 },
+        styles: { ...lineStyles, font: family, fontSize: 10.5 + grow, cellPadding: 2 },
         columnStyles: {
           0: { cellWidth: usable * share[0] },
           1: { cellWidth: usable * share[1] },
@@ -114,7 +119,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
       });
 
       /* Main table */
-      const fontSize = big ? 8.6 : 10;
+      const fontSize = (big ? 8.6 : 10) + grow;
       const columnStyles = {};
       spec.columns.forEach((c, i) => { columnStyles[i] = { cellWidth: (usable * c.width) / 100 }; });
 
@@ -134,9 +139,9 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
         body,
         theme: 'grid',
         showHead: 'everyPage',
-        rowPageBreak: 'avoid',
-        margin: { left: MARGIN, right: MARGIN, bottom: 14 },
-        styles: { ...lineStyles, font: 'helvetica', fontSize, cellPadding: 1.8, valign: 'top', overflow: 'linebreak' },
+        rowPageBreak: spec.fillPages ? 'auto' : 'avoid',
+        margin: { left: MARGIN, right: MARGIN, bottom: spec.fillPages ? 12 : 14 },
+        styles: { ...lineStyles, font: family, fontSize, cellPadding: spec.fillPages ? 1.4 : 1.8, valign: 'top', overflow: 'linebreak' },
         headStyles: { ...lineStyles, fontStyle: 'bold', fontSize: fontSize - (big ? 1.0 : 0.4), valign: 'middle' },
         columnStyles,
       });
@@ -156,7 +161,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
           ))),
           theme: 'grid',
           margin: { left: MARGIN, right: MARGIN, bottom: 14 },
-          styles: { ...lineStyles, font: 'helvetica', fontSize: 10, cellPadding: 3.2, minCellHeight: 11 },
+          styles: { ...lineStyles, font: family, fontSize: 10 + grow, cellPadding: 3.2, minCellHeight: 11 },
           headStyles: { ...lineStyles, fontStyle: 'bold' },
           columnStyles: extraColumns,
         });
@@ -166,8 +171,8 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
       if (spec.endLine) {
         let y = doc.lastAutoTable.finalY + 10;
         if (y > pageH - 16) { doc.addPage('a4', spec.orientation); y = MARGIN + 6; }
-        doc.setFont('helvetica', 'normal');
-        doc.setFontSize(10.5);
+        doc.setFont(family, 'normal');
+        doc.setFontSize(10.5 + grow);
         doc.setTextColor(0, 0, 0);
         const label = forPdf(spec.endLine);
         doc.text(label, MARGIN, y);
@@ -179,12 +184,13 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
     });
 
     /* Page numbers on every page */
+    const pageFont = first.font || 'helvetica';
     const total = doc.getNumberOfPages();
     for (let p = 1; p <= total; p++) {
       doc.setPage(p);
       const w = doc.internal.pageSize.getWidth();
       const h = doc.internal.pageSize.getHeight();
-      doc.setFont('helvetica', 'normal');
+      doc.setFont(pageFont, 'normal');
       doc.setFontSize(9);
       doc.setTextColor(0, 0, 0);
       doc.text(`Page ${p} of ${total}`, w - MARGIN, h - 6, { align: 'right' });
