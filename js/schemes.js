@@ -510,8 +510,8 @@ const bullets = (items) => (items || []).map((i) => `• ${i}`).join('\n');
 const runOn = (items) => ((items || []).length > 3 ? items.join('; ') : bullets(items));
 
 const schemeColumns = (withDates) => [
-  { header: 'Week',                       width: 10 },
-  { header: 'Lesson',                     width: 5.3 },
+  { header: 'Week',                       width: 9 },
+  { header: 'Lesson',                     width: 6.2 },
   ...(withDates ? [{ header: 'Date', width: 7.5 }] : []),
   { header: 'Strand',                     width: 8 },
   { header: 'Sub-strand',                 width: 8 },
@@ -520,7 +520,7 @@ const schemeColumns = (withDates) => [
   { header: 'Key inquiry questions',      width: 11 },
   { header: 'Learning resources',         width: 10 },
   { header: 'Assessment',                 width: 8.5 },
-  { header: 'Reflection',                 width: 8.5 },
+  { header: 'Reflection',                 width: 7.5 },
 ];
 
 const buildSchemeSpec = (t, rows, withDates = false) => {
