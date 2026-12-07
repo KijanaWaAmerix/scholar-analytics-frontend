@@ -255,12 +255,13 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
   const buildDocx = (specs) => {
     const {
       Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType,
-      BorderStyle, PageOrientation, Footer, PageNumber, VerticalAlign,
+      BorderStyle, PageOrientation, Footer, PageNumber, VerticalAlign, Tab,
     } = window.docx;
+    const tight = specs.some((sp) => sp.fillPages);   /* schemes: use every inch of every page */
 
     const border  = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
     const borders = { top: border, bottom: border, left: border, right: border };
-    const FONT    = 'Arial';
+    const FONT    = tight ? 'Times New Roman' : 'Arial';
 
     const run = (text, opts = {}) => new TextRun({ text: forWord(text), font: FONT, color: '000000', ...opts });
 
@@ -270,16 +271,25 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
         columnSpan,
         borders,
         verticalAlign: VerticalAlign.TOP,
-        margins: { top: 50, bottom: 50, left: 80, right: 80 },
-        children: String(text ?? '').split('\n').map((line) => new Paragraph({
-          alignment: align,
-          children: [run(line, { bold, size })],
-        })),
+        margins: tight ? { top: 15, bottom: 15, left: 55, right: 55 } : { top: 50, bottom: 50, left: 80, right: 80 },
+        children: String(text ?? '').split('\n').map((line) => {
+          /* a) b) c) hang: the letter stands alone, the text lines up under itself */
+          const m = tight && Tab ? /^([a-z]\))\s+(.*)$/.exec(line) : null;
+          if (m) {
+            return new Paragraph({
+              alignment: align,
+              indent: { left: 250, hanging: 250 },
+              tabStops: [{ type: 'left', position: 250 }],
+              children: [run(m[1], { size }), new TextRun({ children: [new Tab()], font: FONT, size }), run(m[2], { size })],
+            });
+          }
+          return new Paragraph({ alignment: align, children: [run(line, { bold, size })] });
+        }),
       });
 
     const sections = specs.map((spec) => {
       const landscape = spec.orientation === 'landscape';
-      const pageW = 11906, pageH = 16838, margin = 720;
+      const pageW = 11906, pageH = 16838, margin = tight ? 510 : 720;
       const usable = (landscape ? pageH : pageW) - margin * 2;
       const dxa = (pct) => Math.round((usable * pct) / 100);
       const children = [];
@@ -312,7 +322,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
 
       /* Main table */
       const cw   = spec.columns.map((c) => dxa(c.width));
-      const size = landscape ? 17 : 20;
+      const size = tight ? (landscape ? 20 : 22) : (landscape ? 17 : 20);
       children.push(new Table({
         width: { size: usable, type: WidthType.DXA },
         columnWidths: cw,
@@ -322,7 +332,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
             children: spec.columns.map((c, i) => cell(String(c.header).toUpperCase(), cw[i], { bold: true, size: size - 1 })),
           }),
           ...spec.rows.map((row) => new TableRow({
-            cantSplit: true,
+            cantSplit: !tight,
             children: row.band !== undefined
               ? [cell(row.band, usable, { bold: true, size: size + 3, columnSpan: spec.columns.length, align: AlignmentType.CENTER })]
               : row.map((c, i) => cell(c, cw[i], { size })),
