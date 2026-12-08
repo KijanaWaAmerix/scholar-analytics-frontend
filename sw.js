@@ -4,7 +4,7 @@
    Handles: Offline caching, background sync
 ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME    = 'scholar-analytics-v11';
+const CACHE_NAME    = 'scholar-analytics-v13';
 const API_BASE      = 'https://scholar-analytics-api.onrender.com';
 
 
@@ -26,6 +26,9 @@ const STATIC_ASSETS = [
   '/pages/analytics.html',
   '/pages/settings.html',
   '/pages/users.html',
+  '/pages/library.html',
+  '/pages/library-desk.html',
+  '/css/library.css',
   '/pages/sa-login.html',
   '/pages/sa-dashboard.html',
   '/pages/sa-schools.html',

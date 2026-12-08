@@ -1,0 +1,37 @@
+/* Library — teacher page and librarian desk */
+.lib-pick, .lib-give { padding: 16px; }
+.lib-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 16px; }
+.lib-row label, .lib-give label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 0.85rem; }
+.lib-row select, .lib-give input[type="text"], .lib-stu-head input, #deskFind {
+  padding: 10px 12px; border: 1px solid #d1dceb; border-radius: 10px; font: inherit; background: #fff; }
+.lib-give { display: grid; gap: 14px; }
+.lib-stu-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-weight: 600; font-size: 0.85rem; }
+.lib-stu-head small { font-weight: 400; color: #64748b; }
+.lib-stu-list { max-height: 260px; overflow: auto; border: 1px solid #d1dceb; border-radius: 10px; background: #fff; }
+.lib-stu { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid #eef2f8; cursor: pointer; }
+.lib-stu:last-child { border-bottom: 0; }
+.lib-stu:hover { background: #f5f8fc; }
+.lib-stu input { width: 18px; height: 18px; }
+.lib-stu .n { color: #94a3b8; font-size: 0.78rem; width: 26px; }
+.lib-note { margin: 6px 0 0; color: #64748b; font-size: 0.8rem; }
+.lib-table-wrap { overflow-x: auto; padding: 0 12px 12px; }
+.lib-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+.lib-table th, .lib-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid #eef2f8; vertical-align: top; }
+.lib-table th { color: #64748b; font-size: 0.76rem; text-transform: uppercase; letter-spacing: .03em; }
+.lib-tag { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 0.74rem; font-weight: 600; }
+.lib-tag.out { background: rgba(46,134,193,.12); color: #1a6fa8; }
+.lib-tag.wait { background: rgba(243,156,18,.15); color: #b9770e; }
+.lib-btn { border: 1px solid #d1dceb; background: #fff; border-radius: 8px; padding: 5px 10px; font: inherit; font-size: 0.8rem; cursor: pointer; margin-right: 4px; }
+.lib-btn.go { background: #1e8449; color: #fff; border-color: #1e8449; }
+.lib-btn.no { color: #c0392b; border-color: #e6b0aa; }
+.lib-empty { text-align: center; color: #94a3b8; padding: 22px !important; }
+.lib-badge { background: #e67e22; color: #fff; border-radius: 99px; padding: 1px 9px; font-size: 0.8rem; margin-left: 8px; }
+.lib-desk-body { background: #f4f7fb; min-height: 100vh; }
+.lib-desk-top { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: #12355b; color: #fff; }
+.lib-desk-top span { opacity: .75; margin-left: 8px; font-size: .85rem; }
+.lib-desk-main { max-width: 1100px; margin: 18px auto; padding: 0 14px; display: grid; gap: 16px; }
+.lib-desk-main .analytics-card { padding: 14px 6px 6px; }
+.lib-desk-main .analytics-card-title { padding: 0 14px 10px; display: flex; align-items: center; gap: 8px; }
+#deskFind { margin-left: auto; font-weight: 400; }
+@media (max-width: 640px) { .lib-row { grid-template-columns: 1fr; } }
+.lib-give .lib-stu { flex-direction: row; align-items: center; font-weight: 400; font-size: 0.9rem; }
