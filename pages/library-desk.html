@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Scholar Analytics — Library Desk</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link rel="stylesheet" href="../css/library.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+</head>
+<body class="lib-desk-body">
+  <header class="lib-desk-top">
+    <div><i class="fas fa-book-open-reader"></i> <strong>Library Desk</strong> <span id="deskWho"></span></div>
+    <button class="btn-logout" id="deskLogout"><i class="fas fa-arrow-right-from-bracket"></i> Logout</button>
+  </header>
+  <main class="lib-desk-main">
+    <section class="analytics-card">
+      <h3 class="analytics-card-title"><i class="fas fa-inbox"></i> Waiting to be checked <span class="lib-badge" id="deskPending">0</span></h3>
+      <div class="lib-table-wrap"><table class="lib-table">
+        <thead><tr><th>Class</th><th>Subject</th><th>Book</th><th>Learner</th><th>Sent by</th><th></th></tr></thead>
+        <tbody id="deskPendingBody"></tbody></table></div>
+    </section>
+    <section class="analytics-card">
+      <h3 class="analytics-card-title"><i class="fas fa-book"></i> Books still out <input id="deskFind" type="search" placeholder="Search learner or book"/></h3>
+      <div class="lib-table-wrap"><table class="lib-table">
+        <thead><tr><th>Class</th><th>Subject</th><th>Book</th><th>Learner</th><th>Given</th></tr></thead>
+        <tbody id="deskOutBody"></tbody></table></div>
+    </section>
+  </main>
+<script src="../js/api.js"></script>
+<script src="../js/library-desk.js"></script>
+</body>
+</html>

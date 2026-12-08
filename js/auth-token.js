@@ -110,7 +110,7 @@
     setTimeout(() => {
       window.location.href = user?.role === 'superadmin'
         ? 'sa-dashboard.html'
-        : 'dashboard.html';
+        : user?.role === 'librarian' ? 'library-desk.html' : 'dashboard.html';
     }, 900);
   });
 })();

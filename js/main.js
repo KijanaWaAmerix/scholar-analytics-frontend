@@ -54,7 +54,7 @@ function clearErrors() {
    REDIRECT IF ALREADY LOGGED IN
 ══════════════════════════════════════════════════════════ */
 if (Auth.isLoggedIn()) {
-  window.location.href = '../pages/dashboard.html';
+  window.location.href = Auth.getUser()?.role === 'librarian' ? '../pages/library-desk.html' : '../pages/dashboard.html';
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -170,5 +170,5 @@ loginForm?.addEventListener('submit', async (e) => {
   }
 
   Auth.setSession(token, user);
-  window.location.href = 'dashboard.html';
+  window.location.href = user?.role === 'librarian' ? 'library-desk.html' : 'dashboard.html';
 });

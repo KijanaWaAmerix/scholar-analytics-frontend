@@ -329,6 +329,12 @@ const requireAuth = (allowedRoles = []) => {
 
   const user = Auth.getUser();
 
+  /* A librarian has one place to be */
+  if (user?.role === 'librarian' && !allowedRoles.includes('librarian')) {
+    window.location.href = '../pages/library-desk.html';
+    return null;
+  }
+
   if (allowedRoles.length && !allowedRoles.includes(user?.role)) {
     window.location.href = '../pages/dashboard.html';
     return null;
@@ -353,6 +359,7 @@ const initSidebar = (user) => {
   const roleLabels = {
     admin     : 'Administrator',
     teacher   : 'Teacher',
+    librarian : 'Librarian',
     superadmin: 'Super Admin',
   };
 

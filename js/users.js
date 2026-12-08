@@ -170,6 +170,7 @@ const renderTable = () => {
   const roleColours = {
     admin  : { bg: 'rgba(46,134,193,0.10)', text: '#1a6fa8' },
     teacher: { bg: 'rgba(39,174,96,0.10)',  text: '#1e8449' },
+    librarian: { bg: 'rgba(142,68,173,0.10)', text: '#7d3c98' },
   };
 
   tbody.innerHTML = state.users.map((u, i) => {
@@ -179,7 +180,7 @@ const renderTable = () => {
       ? new Date(u.lastLogin).toLocaleDateString('en-KE', { day: 'numeric', month: 'short', year: 'numeric' })
       : 'Never';
 
-    const actions = u.role === 'teacher'
+    const actions = (u.role === 'teacher' || u.role === 'librarian')
       ? `<div class="u-acts">
            ${actionBtn('edit',  u._id, 'edit', 'Edit details')}
            ${actionBtn('reset', u._id, 'key',  'Reset password')}
@@ -243,11 +244,12 @@ const resetTeacherForm = () => {
   showFormError('teacherFormError', '');
 };
 
-const openAddTeacher = () => {
+const openAddTeacher = (role = 'teacher') => {
   state.editingId = null;
+  state.addingRole = role === 'librarian' ? 'librarian' : 'teacher';
   resetTeacherForm();
-  byId('teacherModalTitle').textContent = 'Add Teacher';
-  byId('teacherModalSub').textContent   = 'Create the account and set the teacher’s password';
+  byId('teacherModalTitle').textContent = state.addingRole === 'librarian' ? 'Add Librarian' : 'Add Teacher';
+  byId('teacherModalSub').textContent   = state.addingRole === 'librarian' ? 'A librarian sees only the library (up to two per school)' : 'Create the account and set the teacher’s password';
   byId('passwordGroup').style.display   = '';
   byId('saveTeacherBtn').innerHTML      = '<i class="fas fa-user-plus"></i> Create Account';
   openModal('teacherModalOverlay');
@@ -298,7 +300,7 @@ const saveTeacher = async () => {
 
   const result = editing
     ? await API.put(`/users/${state.editingId}`, { fullName, email, phone })
-    : await API.post('/users/teachers', { fullName, email, phone, password });
+    : await API.post(state.addingRole === 'librarian' ? '/users/librarians' : '/users/teachers', { fullName, email, phone, password });
 
   setBusy(btn, false, '', idle);
 
@@ -314,7 +316,7 @@ const saveTeacher = async () => {
     showToast('Teacher details updated.', 'success');
   } else {
     showCredentials({
-      title  : 'Teacher account created',
+      title  : state.addingRole === 'librarian' ? 'Librarian account created' : 'Teacher account created',
       name   : fullName,
       email  : result.data.credentials.email,
       password: result.data.credentials.password,
@@ -425,7 +427,8 @@ const toggleTeacher = async (id) => {
 /* ══════════════════════════════════════════════════════════
    EVENTS
 ══════════════════════════════════════════════════════════ */
-byId('addTeacherBtn')?.addEventListener('click', openAddTeacher);
+byId('addTeacherBtn')?.addEventListener('click', () => openAddTeacher('teacher'));
+byId('addLibrarianBtn')?.addEventListener('click', () => openAddTeacher('librarian'));
 
 byId('teacherModalClose')?.addEventListener('click',  () => closeModal('teacherModalOverlay'));
 byId('teacherModalCancel')?.addEventListener('click', () => closeModal('teacherModalOverlay'));
