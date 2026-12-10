@@ -35,3 +35,30 @@
 #deskFind { margin-left: auto; font-weight: 400; }
 @media (max-width: 640px) { .lib-row { grid-template-columns: 1fr; } }
 .lib-give .lib-stu { flex-direction: row; align-items: center; font-weight: 400; font-size: 0.9rem; }
+.lib-issue { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 4px 16px 16px; }
+.lib-issue label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 0.82rem; }
+.lib-issue input, .lib-issue select, .lib-copy-pick select { padding: 10px 12px; border: 1px solid #d1dceb; border-radius: 10px; font: inherit; background: #fff; }
+.lib-issue .wide { grid-column: 1 / -1; }
+.lib-issue .wide:nth-child(3) { grid-column: 1 / -1; }
+.lib-batch { margin: 0 14px 16px; border: 1px solid #e2e9f3; border-radius: 12px; overflow: hidden; background: #fff; }
+.lib-batch-head { padding: 12px 14px; background: #f5f8fc; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+.lib-batch-head h4 { margin: 0; font-size: 1rem; }
+.lib-batch-head small { color: #64748b; }
+.lib-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 14px 0; }
+.lib-chip { background: #eef2f8; border-radius: 99px; padding: 3px 11px; font-size: 0.78rem; font-weight: 600; color: #334155; }
+.lib-chip.warn { background: rgba(243,156,18,.18); color: #b9770e; }
+.lib-chip.good { background: rgba(39,174,96,.15); color: #1e8449; }
+.lib-chip.bad { background: rgba(192,57,43,.12); color: #c0392b; }
+.lib-copy-pick { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 10px 14px; }
+.lib-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 14px; }
+.lib-held { color: #b9770e; font-size: 0.75rem; margin-left: 6px; }
+.lib-stu.off { opacity: .55; }
+.lib-table input[type="checkbox"] { width: 17px; height: 17px; }
+@media (max-width: 760px) { .lib-issue { grid-template-columns: 1fr 1fr; } }
+#isGo { min-height: 44px; }
+.lib-issue .btn-primary:not(.wide) { align-self: end; }
+.lib-issue { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.lib-issue .wide { grid-column: 1 / -1; }
+.lib-issue label.wide:nth-of-type(3) { grid-column: 1 / -1; }
+.lib-btn.dl { color: #1a6fa8; border-color: #9cc6e6; }
+#deskFind { min-width: 280px; }

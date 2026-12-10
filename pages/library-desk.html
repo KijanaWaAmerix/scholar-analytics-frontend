@@ -15,19 +15,35 @@
   </header>
   <main class="lib-desk-main">
     <section class="analytics-card">
-      <h3 class="analytics-card-title"><i class="fas fa-inbox"></i> Waiting to be checked <span class="lib-badge" id="deskPending">0</span></h3>
-      <div class="lib-table-wrap"><table class="lib-table">
-        <thead><tr><th>Class</th><th>Subject</th><th>Book</th><th>Learner</th><th>Sent by</th><th></th></tr></thead>
-        <tbody id="deskPendingBody"></tbody></table></div>
+      <h3 class="analytics-card-title"><i class="fas fa-box-open"></i> Issue books to a class</h3>
+      <form class="lib-issue" id="issueForm" autocomplete="off">
+        <label>Class<select id="isClass"><option value="">Choose class</option></select></label>
+        <label>Subject<select id="isSubject" disabled><option value="">Choose subject</option></select></label>
+        <label class="wide">Book name<input id="isTitle" type="text" maxlength="120" placeholder="e.g. Scholar Maths Grade 7"/></label>
+        <label>How many books<input id="isCount" type="number" min="1" max="1000" placeholder="35"/></label>
+        <button class="btn-primary" id="isGo" type="submit"><i class="fas fa-check"></i> Issue books</button>
+        <p class="lib-note wide">That is all. The teacher writes the number of each book when giving it to a learner, and you will see the numbers here.</p>
+      </form>
     </section>
+
     <section class="analytics-card">
-      <h3 class="analytics-card-title"><i class="fas fa-book"></i> Books still out <input id="deskFind" type="search" placeholder="Search learner or book"/></h3>
+      <h3 class="analytics-card-title"><i class="fas fa-book"></i> Books issued <span class="lib-badge" id="deskPending" title="Waiting to be checked">0</span>
+        <input id="deskFind" type="search" placeholder="Search class, book, number or learner"/></h3>
+      <div id="deskBatches"></div>
+    </section>
+
+    <section class="analytics-card">
+      <h3 class="analytics-card-title"><i class="fas fa-cloud"></i> Saved lists (kept in the cloud)</h3>
       <div class="lib-table-wrap"><table class="lib-table">
-        <thead><tr><th>Class</th><th>Subject</th><th>Book</th><th>Learner</th><th>Given</th></tr></thead>
-        <tbody id="deskOutBody"></tbody></table></div>
+        <thead><tr><th>Date</th><th>List</th><th>Class</th><th>Book</th><th>Rows</th><th></th></tr></thead>
+        <tbody id="deskSaved"></tbody></table></div>
     </section>
   </main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <script src="../js/api.js"></script>
+<script src="../js/docs-export.js"></script>
+<script src="../js/library-print.js"></script>
 <script src="../js/library-desk.js"></script>
 </body>
 </html>
