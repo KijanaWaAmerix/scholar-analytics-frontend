@@ -1,9 +1,9 @@
 /* ═══════════════════════════════════════════════════════════
    SCHOLAR ANALYTICS — Library (teacher page)
    Connected to: /api/library/class/:class/subject/:subject
-   The librarian issues numbered books to the class. The teacher ticks
-   one or two learners from the class list and gives them a copy by
-   number, then sends the copies back for the librarian to receive.
+   The librarian issues books to the class (a name and a count). The teacher
+   ticks one or two learners from the class list and writes the book number
+   as he gives the book, then ticks the returns at the end of the year.
 ═══════════════════════════════════════════════════════════ */
 
 const user = requireAuth(['admin', 'teacher']);
@@ -53,12 +53,12 @@ const loadStudents = async () => {
   students = all.sort((a, b) => String(a.fullName).localeCompare(String(b.fullName)));
 };
 
-/* Which numbers each learner holds now, across every batch of this subject */
+/* Which book numbers each learner holds now, across every batch of this subject */
 const holdings = () => {
   const map = {};
-  batches.forEach((b) => b.copies.forEach((c) => c.holders.forEach((h) => {
-    (map[h.studentId] = map[h.studentId] || []).push(c.no);
-  })));
+  batches.forEach((b) => b.loans.forEach((l) => {
+    if (l.status !== 'returned') (map[l.studentId] = map[l.studentId] || []).push(l.code);
+  }));
   return map;
 };
 
@@ -74,52 +74,55 @@ const renderStudents = () => {
   $('libPicked').textContent = picked.size ? `(${picked.size} chosen)` : '(none chosen)';
 };
 
-const statusTag = (c) => ({
-  issued: '<span class="lib-tag out">With teacher</span>',
-  allocated: '<span class="lib-tag out">With learner</span>',
-  return_pending: '<span class="lib-tag wait">Waiting for librarian</span>',
-  received: '<span class="lib-tag out">Received</span>',
-}[c.status] || '');
+const STATUS = {
+  out: '<span class="lib-tag out">With learner</span>',
+  pending: '<span class="lib-tag wait">Waiting for librarian</span>',
+  returned: '<span class="lib-tag good">Returned</span>',
+};
+
+/* After MAT 24/2025 the next suggestion is MAT 25/2025 */
+const nextCode = (code) => {
+  const m = String(code || '').match(/^(.*?)(\d+)(\s*\/.*)?$/);
+  return m ? `${m[1]}${Number(m[2]) + 1}${m[3] || ''}` : '';
+};
+const suggest = {};   /* batch id → next number to offer */
 
 const renderBatches = () => {
   $('libNone').hidden = batches.length > 0;
   $('libGiveCard').hidden = batches.length === 0;
   $('libBatches').innerHTML = batches.map((b) => {
     const s = b.summary;
-    const free = b.copies.filter((c) => c.status === 'issued').sort((x, y) => tail(x.no) - tail(y.no));
-    const room = b.copies.filter((c) => c.status === 'allocated' && c.holders.length < 2);
-    const options = `<option value="">Next free copy${free[0] ? ` (${esc(free[0].no)})` : ''}</option>`
-      + free.map((c) => `<option value="${esc(c.no)}">${esc(c.no)}</option>`).join('')
-      + (room.length ? `<optgroup label="Share a copy already given to one learner">${room.map((c) => `<option value="${esc(c.no)}">${esc(c.no)} (${esc(c.holders[0].studentName)})</option>`).join('')}</optgroup>` : '');
-    const rows = b.copies.slice().sort((x, y) => tail(x.no) - tail(y.no)).map((c) => {
-      const names = c.holders.map((h) => {
-        const mine = user.role === 'admin' || h.givenBy === myId;
-        const undo = c.status === 'allocated' && mine ? ` <button class="lib-btn no" data-undo="${esc(c.no)}" data-stu="${h.studentId}" data-batch="${b.id}" title="Given by mistake">Undo</button>` : '';
-        return `${esc(h.studentName)}${undo}`;
-      }).join('<br>') || '<small>—</small>';
-      const first = c.holders[0];
-      const can = c.status === 'issued' || c.status === 'allocated';
-      return `<tr><td>${can ? `<input type="checkbox" data-pick="${esc(c.no)}" data-batch="${b.id}"/>` : ''}</td>
-        <td><b>${esc(c.no)}</b></td><td>${names}</td><td>${first ? fmt(first.givenOn) : ''}</td><td>${statusTag(c)}</td></tr>`;
-    }).join('');
+    if (!(b.id in suggest)) {
+      const last = b.loans.slice().sort((x, y) => String(y.givenOn).localeCompare(String(x.givenOn)))[0];
+      suggest[b.id] = last ? nextCode(last.code) : '';
+    }
+    const rows = b.loans.slice().sort((x, y) => x.code.localeCompare(y.code, undefined, { numeric: true }) || x.studentName.localeCompare(y.studentName)).map((l) => {
+      const mine = user.role === 'admin' || l.givenBy === myId;
+      const undo = l.status === 'out' && mine ? ` <button class="lib-btn no" data-undo="${l.id}" data-batch="${b.id}" title="Given by mistake">Undo</button>` : '';
+      return `<tr><td>${l.status === 'out' ? `<input type="checkbox" data-pick="${l.id}"/>` : ''}</td>
+        <td><b>${esc(l.code)}</b></td><td>${esc(l.studentName)}</td><td>${fmt(l.givenOn)}</td><td>${STATUS[l.status] || ''}${undo}</td></tr>`;
+    }).join('') || '<tr><td colspan="5" class="lib-empty">No books given out yet.</td></tr>';
     return `<div class="analytics-card lib-batch" data-batch="${b.id}">
       <div class="lib-batch-head"><h4>${esc(b.title)}</h4><small>Issued ${fmt(b.issuedOn)} by ${esc(b.issuedByName)}</small></div>
       <div class="lib-chips">
-        <span class="lib-chip">Issued ${s.total}</span>
-        <span class="lib-chip good">With learners ${s.allocated} (${s.learners} learners)</span>
-        <span class="lib-chip">Free with you ${s.free}</span>
+        <span class="lib-chip">Issued ${s.issued}</span>
+        <span class="lib-chip good">Given out ${s.given} (${s.learners} learners)</span>
+        <span class="lib-chip">Not yet given ${s.notGiven}</span>
         <span class="lib-chip warn">Waiting for librarian ${s.pending}</span>
+        <span class="lib-chip good">Returned ${s.returned}</span>
       </div>
       <div class="lib-copy-pick">
-        <select data-copy="${b.id}">${options}</select>
+        <input type="text" data-code="${b.id}" maxlength="24" placeholder="Book number, e.g. MAT 24/2025" value="${esc(suggest[b.id])}"/>
         <button class="btn-primary" data-give="${b.id}"><i class="fas fa-check"></i> Give book</button>
       </div>
       <div class="lib-table-wrap"><table class="lib-table">
-        <thead><tr><th></th><th>Book no.</th><th>Learner</th><th>Given</th><th>Status</th></tr></thead>
+        <thead><tr><th></th><th>Book number</th><th>Learner</th><th>Given</th><th>Status</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
       <div class="lib-bar">
-        <button class="lib-btn" data-all="${b.id}">Select all</button>
-        <button class="lib-btn go" data-back="${b.id}">Send selected back to the librarian</button>
+        <button class="lib-btn" data-all="1">Tick all</button>
+        <button class="lib-btn go" data-back="${b.id}">Returned: send the ticked ones to the librarian</button>
+        <button class="lib-btn dl" data-print="${b.id}">Print my list</button>
+        <button class="lib-btn dl" data-pdf="${b.id}">Download PDF</button>
       </div></div>`;
   }).join('');
 };
@@ -152,39 +155,50 @@ $('libStudents').addEventListener('change', (e) => {
 });
 
 $('libBatches').addEventListener('click', async (e) => {
-  const give = e.target.closest('[data-give]');
-  const back = e.target.closest('[data-back]');
-  const all  = e.target.closest('[data-all]');
-  const undo = e.target.closest('[data-undo]');
-  const card = e.target.closest('[data-batch]');
+  const give  = e.target.closest('[data-give]');
+  const back  = e.target.closest('[data-back]');
+  const all   = e.target.closest('[data-all]');
+  const undo  = e.target.closest('[data-undo]');
+  const print = e.target.closest('[data-print]');
+  const pdf   = e.target.closest('[data-pdf]');
+  const card  = e.target.closest('[data-batch]');
+  if (!card) return;
+  const batchId = card.dataset.batch;
 
   if (give) {
     if (!picked.size) { showToast('Tick the learner from the class list first.', 'warning'); return; }
-    const copyNo = card.querySelector(`[data-copy="${give.dataset.give}"]`).value;
+    const code = card.querySelector(`[data-code="${batchId}"]`).value.trim();
+    if (!code) { showToast('Write the number printed on the book.', 'warning'); return; }
     give.disabled = true;
-    const r = await API.post(`${path()}/batches/${give.dataset.give}/give`, { studentIds: [...picked], copyNo });
+    const r = await API.post(`${path()}/batches/${batchId}/give`, { studentIds: [...picked], code });
     give.disabled = false;
     if (!r?.ok) { showToast(r?.data?.message || 'Could not give the book.', 'error'); return; }
     showToast(r.data.message || 'Book given.', 'success');
+    suggest[batchId] = nextCode(code);
     await loadShelf();
   } else if (all) {
     const boxes = card.querySelectorAll('input[data-pick]');
     const every = [...boxes].every((x) => x.checked);
     boxes.forEach((x) => { x.checked = !every; });
   } else if (back) {
-    const numbers = [...card.querySelectorAll('input[data-pick]:checked')].map((x) => x.dataset.pick);
-    if (!numbers.length) { showToast('Tick the books you are taking back.', 'warning'); return; }
-    if (!confirm(`Send ${numbers.length} book(s) back to the librarian?`)) return;
-    const r = await API.post(`${path()}/batches/${back.dataset.back}/return`, { numbers });
+    const loanIds = [...card.querySelectorAll('input[data-pick]:checked')].map((x) => x.dataset.pick);
+    if (!loanIds.length) { showToast('Tick the learners who returned their books.', 'warning'); return; }
+    if (!confirm(`Send ${loanIds.length} returned book(s) to the librarian to check?`)) return;
+    const r = await API.post(`${path()}/batches/${batchId}/return`, { loanIds });
     if (!r?.ok) { showToast(r?.data?.message || 'Could not send them back.', 'error'); return; }
     showToast(r.data.message || 'Sent to the librarian.', 'success');
     await loadShelf();
   } else if (undo) {
-    if (!confirm('Remove this learner from the book? Use this only if it was given by mistake.')) return;
-    const r = await API.post(`${path()}/batches/${undo.dataset.batch}/undo`, { no: undo.dataset.undo, studentId: undo.dataset.stu });
+    if (!confirm('Remove this entry? Use this only if the book was given by mistake.')) return;
+    const r = await API.post(`${path()}/batches/${batchId}/undo`, { loanId: undo.dataset.undo });
     if (!r?.ok) { showToast(r?.data?.message || 'Could not remove it.', 'error'); return; }
     showToast('Removed.', 'success');
     await loadShelf();
+  } else if (print || pdf) {
+    const r = await API.post(`${path()}/batches/${batchId}/snapshot`, { kind: 'issued' });
+    if (!r?.ok) { showToast(r?.data?.message || 'Could not make the list.', 'error'); return; }
+    showToast('List saved in the cloud.', 'success');
+    if (print) LibraryPrint.print(r.data.snapshot); else LibraryPrint.pdf(r.data.snapshot);
   }
 });
 

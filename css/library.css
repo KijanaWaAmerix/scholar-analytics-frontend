@@ -56,3 +56,9 @@
 .lib-table input[type="checkbox"] { width: 17px; height: 17px; }
 @media (max-width: 760px) { .lib-issue { grid-template-columns: 1fr 1fr; } }
 #isGo { min-height: 44px; }
+.lib-issue .btn-primary:not(.wide) { align-self: end; }
+.lib-issue { grid-template-columns: 1fr 1fr 1fr 1fr; }
+.lib-issue .wide { grid-column: 1 / -1; }
+.lib-issue label.wide:nth-of-type(3) { grid-column: 1 / -1; }
+.lib-btn.dl { color: #1a6fa8; border-color: #9cc6e6; }
+#deskFind { min-width: 280px; }
