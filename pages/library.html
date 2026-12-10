@@ -110,31 +110,19 @@
       </div>
 
       <div id="libWork" hidden>
-        <div class="analytics-card">
-          <div class="analytics-card-header"><h3 class="analytics-card-title"><i class="fas fa-hand-holding"></i> Give a book</h3></div>
+        <div class="analytics-card" id="libGiveCard">
+          <div class="analytics-card-header"><h3 class="analytics-card-title"><i class="fas fa-user-check"></i> Choose the learners</h3></div>
           <div class="lib-give">
-            <label>Book name<input id="libTitle" type="text" maxlength="120" placeholder="e.g. Top Scholar Mathematics Grade 7"/></label>
-            <div>
-              <div class="lib-stu-head">
-                <span>Learners <small id="libPicked">(none chosen)</small></span>
-                <input id="libFind" type="search" placeholder="Search the class list"/>
-              </div>
-              <div class="lib-stu-list" id="libStudents"></div>
-              <p class="lib-note">A book can be shared by two learners at most. Tick one or two.</p>
+            <div class="lib-stu-head">
+              <span>Class list <small id="libPicked">(none chosen)</small></span>
+              <input id="libFind" type="search" placeholder="Search the class list"/>
             </div>
-            <button class="btn-primary" id="libGive"><i class="fas fa-check"></i> Give book</button>
+            <div class="lib-stu-list" id="libStudents"></div>
+            <p class="lib-note">Tick one learner, or two when they share a book. Then give a copy in the box of that book below.</p>
           </div>
         </div>
-
-        <div class="analytics-card">
-          <div class="analytics-card-header"><h3 class="analytics-card-title"><i class="fas fa-list"></i> Books out</h3></div>
-          <div class="lib-table-wrap">
-            <table class="lib-table">
-              <thead><tr><th>Book</th><th>Learner</th><th>Given</th><th>Status</th><th></th></tr></thead>
-              <tbody id="libLoans"></tbody>
-            </table>
-          </div>
-        </div>
+        <div id="libBatches"></div>
+        <p class="lib-empty" id="libNone" hidden>The librarian has not issued books for this class and subject yet.</p>
       </div>
     </main>
   </div>

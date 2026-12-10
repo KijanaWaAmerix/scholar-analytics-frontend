@@ -15,16 +15,25 @@
   </header>
   <main class="lib-desk-main">
     <section class="analytics-card">
-      <h3 class="analytics-card-title"><i class="fas fa-inbox"></i> Waiting to be checked <span class="lib-badge" id="deskPending">0</span></h3>
-      <div class="lib-table-wrap"><table class="lib-table">
-        <thead><tr><th>Class</th><th>Subject</th><th>Book</th><th>Learner</th><th>Sent by</th><th></th></tr></thead>
-        <tbody id="deskPendingBody"></tbody></table></div>
+      <h3 class="analytics-card-title"><i class="fas fa-box-open"></i> Issue books to a class</h3>
+      <form class="lib-issue" id="issueForm" autocomplete="off">
+        <label>Class<select id="isClass"><option value="">Choose class</option></select></label>
+        <label>Subject<select id="isSubject" disabled><option value="">Choose subject</option></select></label>
+        <label class="wide">Book name<input id="isTitle" type="text" maxlength="120" placeholder="e.g. Top Scholar Mathematics Grade 7"/></label>
+        <label>Book code<input id="isPrefix" type="text" maxlength="8" placeholder="MAT"/></label>
+        <label>Year<input id="isYear" type="text" maxlength="4" placeholder="2023"/></label>
+        <label>From number<input id="isFrom" type="number" min="1" placeholder="1"/></label>
+        <label>To number<input id="isTo" type="number" min="1" placeholder="35"/></label>
+        <label class="wide">Or type the numbers one by one (optional, separate with commas)<input id="isList" type="text" placeholder="MAT 24/2023, MAT 31/2023"/></label>
+        <p class="lib-note wide" id="isPreview">Fill in the code and the numbers to see the books.</p>
+        <button class="btn-primary wide" id="isGo" type="submit"><i class="fas fa-check"></i> Issue books</button>
+      </form>
     </section>
+
     <section class="analytics-card">
-      <h3 class="analytics-card-title"><i class="fas fa-book"></i> Books still out <input id="deskFind" type="search" placeholder="Search learner or book"/></h3>
-      <div class="lib-table-wrap"><table class="lib-table">
-        <thead><tr><th>Class</th><th>Subject</th><th>Book</th><th>Learner</th><th>Given</th></tr></thead>
-        <tbody id="deskOutBody"></tbody></table></div>
+      <h3 class="analytics-card-title"><i class="fas fa-inbox"></i> Waiting to be checked <span class="lib-badge" id="deskPending">0</span>
+        <input id="deskFind" type="search" placeholder="Search class, book or learner"/></h3>
+      <div id="deskBatches"></div>
     </section>
   </main>
 <script src="../js/api.js"></script>
