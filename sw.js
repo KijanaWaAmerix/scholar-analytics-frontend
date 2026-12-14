@@ -4,7 +4,7 @@
    Handles: Offline caching, background sync
 ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME    = 'scholar-analytics-v17';
+const CACHE_NAME    = 'scholar-analytics-v18';
 const API_BASE      = 'https://scholar-analytics-api.onrender.com';
 
 
@@ -92,19 +92,6 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
 
   /*
-   * JS files: ALWAYS network-only, never cache.
-   * This must live in the fetch handler (not just STATIC_ASSETS)
-   * because the cache-first logic below opportunistically caches
-   * ANY successful GET response the first time it's seen — so a
-   * JS file would still get stuck in the cache on first visit
-   * even after being removed from the precache list.
-   */
-  if (url.pathname.startsWith('/js/')) {
-    event.respondWith(fetch(request));
-    return;
-  }
-
-  /*
    * Reset-password / setup-account pages: ALWAYS network-only.
    * Their URLs carry a one-time token in the query string, which
    * must never be stored in the cache.
@@ -134,6 +121,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         });
+      network.catch(() => {}); /* a late failure must not raise an unhandled error */
 
       /* Nothing saved yet: we have to wait for the network */
       if (!cached) {
