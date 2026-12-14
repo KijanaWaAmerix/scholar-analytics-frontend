@@ -4,7 +4,7 @@
    Handles: Offline caching, background sync
 ═══════════════════════════════════════════════════════════ */
 
-const CACHE_NAME    = 'scholar-analytics-v16';
+const CACHE_NAME    = 'scholar-analytics-v17';
 const API_BASE      = 'https://scholar-analytics-api.onrender.com';
 
 
@@ -122,25 +122,37 @@ self.addEventListener('fetch', (event) => {
    * fallback for when the network is down.
    */
   if (url.origin === self.location.origin) {
-    event.respondWith(
-      fetch(request)
-        .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
-            const copy = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+    event.respondWith((async () => {
+      const cached = await caches.match(request);
+
+      /* Ask the network, and keep a fresh copy for next time */
+      const network = fetch(request)
+        .then((res) => {
+          if (res && res.status === 200) {
+            const copy = res.clone();
+            caches.open(CACHE_NAME).then((c) => c.put(request, copy));
           }
-          return networkResponse;
-        })
-        .catch(() =>
-          caches.match(request).then((cached) => {
-            if (cached) return cached;
-            /* Completely offline and never visited — fall back to the dashboard */
-            if (request.headers.get('accept')?.includes('text/html')) {
-              return caches.match('/pages/dashboard.html');
-            }
-          })
-        )
-    );
+          return res;
+        });
+
+      /* Nothing saved yet: we have to wait for the network */
+      if (!cached) {
+        try { return await network; }
+        catch {
+          if (request.headers.get('accept')?.includes('text/html')) {
+            const home = await caches.match('/pages/dashboard.html');
+            if (home) return home;
+          }
+          return Response.error();
+        }
+      }
+
+      /* A saved copy exists: use the network if it answers within 3.5s,
+         otherwise show the saved copy straight away (no 20-second hang) */
+      const slow = new Promise((resolve) => setTimeout(() => resolve(cached), 3500));
+      try { return await Promise.race([network, slow]); }
+      catch { return cached; }
+    })());
     return;
   }
 
