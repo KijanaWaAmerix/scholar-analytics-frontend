@@ -526,14 +526,17 @@ const Skeleton = {
 })();
 
 /* ══════════════════════════════════════════════════════════
-   PWA — Service Worker Registration
+   NO SERVICE WORKER — remove any old one still on this device
 ══════════════════════════════════════════════════════════ */
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
-      .then(reg => console.log('[PWA] Service Worker registered:', reg.scope))
-      .catch(err => console.warn('[PWA] Service Worker failed:', err));
-  });
+  navigator.serviceWorker.getRegistrations()
+    .then(regs => regs.forEach(r => r.unregister()))
+    .catch(() => {});
+  if (window.caches) {
+    caches.keys()
+      .then(names => names.forEach(n => { if (n.startsWith('scholar-analytics')) caches.delete(n); }))
+      .catch(() => {});
+  }
 }
 
 /* ══════════════════════════════════════════════════════════
