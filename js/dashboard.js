@@ -316,6 +316,8 @@ const hideUnsupported = () => {
    LOAD EVERYTHING
 ══════════════════════════════════════════════════════════ */
 const loadDashboard = async () => {
+  /* The trend does not depend on the others, so it starts at the same time (one round trip saved) */
+  const trendP = loadTrend('all');
   const [ov, classData, examData] = await Promise.all([
     get('/analytics/overview'), get('/classes'), get('/exams'),
   ]);
@@ -333,7 +335,7 @@ const loadDashboard = async () => {
   const firstClass = state.classes[0]?._id;
 
   const [trend, grades, risk] = await Promise.all([
-    loadTrend('all'),
+    trendP,
     examId ? get(`/analytics/grade-distribution?examId=${examId}`) : null,
     examId ? get(`/analytics/at-risk?examId=${examId}`) : null,
   ]);
