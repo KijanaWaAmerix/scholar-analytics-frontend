@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Scholar Analytics — Connection test</title>
+<style>
+  body{margin:0;font:15px/1.45 -apple-system,Segoe UI,Roboto,sans-serif;background:#0f1b2d;color:#fff;padding:16px}
+  h1{font-size:20px;margin:0 0 4px} p{margin:4px 0 12px;opacity:.85}
+  button{padding:12px 18px;border:0;border-radius:8px;background:#f2c66d;color:#1b2a41;font-weight:700;font-size:16px;margin:0 8px 10px 0}
+  pre{white-space:pre-wrap;word-break:break-word;background:#16263d;border-radius:8px;padding:12px;font:13px/1.5 monospace;min-height:80px}
+  .verdict{background:#f2c66d;color:#1b2a41;border-radius:8px;padding:12px;font-weight:700;margin:10px 0;display:none}
+  a{color:#f2c66d}
+</style>
+</head>
+<body>
+<h1>Connection test</h1>
+<p>Press <b>Run test</b>, wait until it says DONE (about 1 minute), then take a screenshot of this page and send it.</p>
+<button id="run">Run test</button><button id="copy">Copy results</button> <a href="login.html">Back to login</a>
+<div class="verdict" id="verdict"></div>
+<pre id="out">Not started.</pre>
+<script>
+(function () {
+  var API = 'https://scholar-analytics-api.onrender.com/api';
+  var out = document.getElementById('out'), verdict = document.getElementById('verdict'), lines = [], R = {};
+  function log(t) { lines.push(t); out.textContent = lines.join('\n'); }
+  function token() { try { return localStorage.getItem('sa_token'); } catch (e) { return null; } }
+
+  function timed(label, url, opts, ms) {
+    return new Promise(function (resolve) {
+      var t0 = Date.now(), done = false, ctl = null, timer;
+      function end(res) { if (done) return; done = true; clearTimeout(timer); res.ms = Date.now() - t0; R[label] = res; log(label + ': ' + res.text + ' (' + res.ms + ' ms)'); resolve(res); }
+      try { ctl = new AbortController(); } catch (e) { ctl = null; }
+      timer = setTimeout(function () { if (ctl) ctl.abort(); end({ ok: false, status: 0, text: 'NO ANSWER after ' + Math.round(ms / 1000) + ' s' }); }, ms);
+      opts = opts || {}; opts.cache = 'no-store'; if (ctl) opts.signal = ctl.signal;
+      fetch(url, opts).then(function (r) {
+        return r.text().then(function (body) {
+          var msg = ''; try { var j = JSON.parse(body); msg = j.message || (j.uptime ? 'uptime ' + j.uptime + ', db ' + j.database : ''); } catch (e) {}
+          end({ ok: r.ok, status: r.status, text: 'HTTP ' + r.status + ' ' + Math.round(body.length / 1024 * 10) / 10 + ' KB' + (msg ? ' - ' + msg.slice(0, 90) : '') });
+        });
+      }).catch(function (e) { end({ ok: false, status: 0, text: 'FAILED ' + (e && e.name === 'AbortError' ? '(timed out)' : (e && e.message) || '') }); });
+    });
+  }
+
+  function syntaxOk() { try { new Function('a', 'return a?.b ?? 1'); return 'yes'; } catch (e) { return 'NO - browser too old'; } }
+  function storageOk() { try { localStorage.setItem('t', '1'); localStorage.removeItem('t'); return 'yes'; } catch (e) { return 'NO - blocked'; } }
+
+  function run() {
+    lines = []; R = {}; verdict.style.display = 'none';
+    var c = navigator.connection || {};
+    log('Time: ' + new Date().toString().slice(0, 33));
+    log('Browser: ' + navigator.userAgent.slice(0, 120));
+    log('Online flag: ' + navigator.onLine + ' | network: ' + (c.effectiveType || '?') + ' rtt ' + (c.rtt || '?') + ' ms, down ' + (c.downlink || '?') + ' Mbps' + (c.saveData ? ' | DATA SAVER ON' : ''));
+    log('Modern JavaScript: ' + syntaxOk() + ' | Saved login possible: ' + storageOk() + ' | Logged in: ' + (token() ? 'yes' : 'no'));
+    log('--- 1. App files (Vercel)');
+    var tk = token(), H = tk ? { headers: { Authorization: 'Bearer ' + tk } } : {};
+    timed('app file api.js', '../js/api.js?t=' + Date.now(), {}, 20000)
+    .then(function () { return timed('app file style.css', '../css/style.css?t=' + Date.now(), {}, 20000); })
+    .then(function () { log('--- 2. Server (Render), no login needed'); return timed('server health #1', API + '/health?t=' + Date.now(), {}, 30000); })
+    .then(function () { return timed('server health #2', API + '/health?t=' + Date.now(), {}, 20000); })
+    .then(function () { return timed('server health #3', API + '/health?t=' + Date.now(), {}, 20000); })
+    .then(function () {
+      if (!tk) { log('--- 3. Skipped (you are not logged in)'); return; }
+      log('--- 3. With your login');
+      return timed('who am I (/auth/me)', API + '/auth/me', H, 30000)
+        .then(function () { return timed('classes', API + '/classes', H, 30000); })
+        .then(function () { return timed('dashboard numbers', API + '/analytics/overview', H, 30000); });
+    })
+    .then(function () { log('DONE'); finish(); });
+  }
+
+  function finish() {
+    var h1 = R['server health #1'], me = R['who am I (/auth/me)'], ov = R['dashboard numbers'], f = R['app file api.js'], v;
+    if (f && !f.ok) v = 'Your phone cannot get the app files from Vercel. The problem is the phone\'s connection to vercel.app (try other Wi-Fi / mobile data, or change DNS / Private DNS to 1.1.1.1).';
+    else if (h1 && !h1.ok) v = 'Your phone cannot reach the server on Render. Try other Wi-Fi / mobile data, or set Private DNS to one.one.one.one. If other phones work, it is your network.';
+    else if (me && me.status === 401) v = 'Your login has expired. Log out and log in again.';
+    else if (me && me.status === 429) v = 'Too many requests were sent from this network. Wait a few minutes and try again.';
+    else if (me && me.status >= 500) v = 'The server answered with an error. Send this screenshot so it can be fixed.';
+    else if (ov && !ov.ok && ov.status !== 0) v = 'The server answered the dashboard with an error (' + ov.status + '). Send this screenshot.';
+    else if (h1 && h1.ms > 15000) v = 'The server was asleep and took ' + Math.round(h1.ms / 1000) + ' s to wake. It is fast once awake. A paid Render plan stops this.';
+    else if (me && me.ok && ov && ov.ok) v = 'Everything answered. If the page still shows no data, send this screenshot together with the page name.';
+    else v = 'Some checks did not finish. Send this screenshot.';
+    verdict.textContent = v; verdict.style.display = 'block';
+  }
+
+  document.getElementById('run').onclick = run;
+  document.getElementById('copy').onclick = function () {
+    var text = lines.join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { alert('Copied'); }, function () { alert('Could not copy - take a screenshot instead'); });
+    else alert('Take a screenshot instead');
+  };
+})();
+</script>
+</body>
+</html>

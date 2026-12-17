@@ -103,6 +103,7 @@
     var out = el('div', '');
     b.appendChild(button('Retry', function () { location.reload(); }));
     b.appendChild(button('Check connection', function () { runCheck(out); }));
+    b.appendChild(button('Full test', function () { location.href = '../pages/diag.html'; }));
     b.appendChild(out);
   }
 
