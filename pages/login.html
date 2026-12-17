@@ -8,14 +8,8 @@
   <link rel="stylesheet" href="../css/style.css" />
   <link rel="stylesheet" href="../css/mobile.css"/>
 
-  <link
-    href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:wght@600;700;800&display=swap"
-    rel="stylesheet"
-  />
-  <link
-    rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
-  />
+  <link rel="stylesheet" href="../vendor/fonts/fonts.css"/>
+  <link rel="stylesheet" href="../vendor/fa/css/all.min.css"/>
 
   <style>
     .suspension-screen {
@@ -824,15 +818,15 @@
 
 <!-- Real globe: d3 (orthographic projection) + world-atlas country shapes.
      If the CDN files can't load, it falls back to a simple wireframe globe. -->
-<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="../vendor/js/d3.min.js"></script>
+<script src="../vendor/js/topojson-client.min.js"></script>
 <script>
 (function () {
   var c = document.getElementById('loginGlobe');
   if (!c || !c.getContext) return;
   var HIGHLIGHT = '404';   // country shown in gold (ISO numeric code: 404 = Kenya). Set to '' for none.
   var START_LON = 37, START_LAT = -8;  // globe opens facing East Africa
-  var DATA_URL = 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json';
+  var DATA_URL = '../vendor/data/countries-110m.json';
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   function fallback() {
