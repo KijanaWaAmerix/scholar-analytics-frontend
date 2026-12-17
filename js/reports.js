@@ -1314,7 +1314,7 @@ KJSEA.getTeacherComment = function (grade, name = 'The learner', seed = '') {
 };
 KJSEA.getPrincipalComment = function (learner, grade) {
   const first = String(learner.fullName || 'The learner').trim().split(/\s+/)[0]
-    .replace(/^./, c => c.toUpperCase()).replace(/(?<=.)./g, c => c.toLowerCase());
+    .replace(/^./, c => c.toUpperCase()).replace(/^(.)(.+)$/, (m, a, b) => a + b.toLowerCase());
   const pool = HEAD_POOL[grade];
   return pool ? fillName(pickFrom(pool, String(learner.studentId) + 'h'), first)
               : `${first} is encouraged to work harder and engage more actively with the learning process.`;
@@ -1541,7 +1541,7 @@ const buildReportCard = (r, s) => {
   const INK = CARD_INK, LINE = CARD_LINE;
   const both = !!(s.dual && r.dual);                      // Mid Term + End Term side by side
   const firstName = String(r.fullName || 'The learner').trim().split(/\s+/)[0]
-    .replace(/^./, c => c.toUpperCase()).replace(/(?<=.)./g, c => c.toLowerCase());
+    .replace(/^./, c => c.toUpperCase()).replace(/^(.)(.+)$/, (m, a, b) => a + b.toLowerCase());
 
   const gender = r.gender ? r.gender.charAt(0).toUpperCase() + r.gender.slice(1) : '';
 

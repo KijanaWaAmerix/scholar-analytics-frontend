@@ -10,8 +10,8 @@ const API_BASE_URL = 'https://scholar-analytics-api.onrender.com/api';
 /* ══════════════════════════════════════════════════════════
    SERVER WAKE-UP (Render free hosting sleeps when idle)
 ══════════════════════════════════════════════════════════ */
-const WAKE_RETRIES = 9;   // ~1 minute of patience
-const WAKE_DELAY   = () => window.SA_WAKE_DELAY || 6000;
+const WAKE_RETRIES = 3;   // 4 tries x 25s: enough for a sleeping server to wake, short enough to tell you it failed
+const WAKE_DELAY   = () => window.SA_WAKE_DELAY || 4000;
 
 /* The server is woken and the request retried quietly: no message is shown on the screen */
 const showWakeBanner = () => {
@@ -34,8 +34,9 @@ try {
 ══════════════════════════════════════════════════════════ */
 const Auth = {
 
-  getToken: () =>
-    localStorage.getItem('sa_token'),
+  getToken: () => {
+    try { return localStorage.getItem('sa_token'); } catch { return null; }
+  },
 
   getUser: () => {
     try {
@@ -98,7 +99,18 @@ const AUTH_ENDPOINTS_EXEMPT_FROM_401_REDIRECT = [
   '/auth/forgot-password',
 ];
 
+/* Lets guard.js tell the person when the server is slow, instead of a silent "Loading…" */
+window.SA_NET = window.SA_NET || { seq: 0, pending: {} };
+
 const apiFetch = async (endpoint, options = {}) => {
+
+  const netId = ++window.SA_NET.seq;
+  window.SA_NET.pending[netId] = Date.now();
+  try { return await apiFetchInner(endpoint, options); }
+  finally { delete window.SA_NET.pending[netId]; }
+};
+
+const apiFetchInner = async (endpoint, options = {}) => {
 
   const token = Auth.getToken();
 
@@ -127,7 +139,7 @@ const apiFetch = async (endpoint, options = {}) => {
     try {
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 60000);
+        const timeout = setTimeout(() => controller.abort(), 25000);
         try {
           response = await fetch(`${API_BASE_URL}${endpoint}`, { ...config, signal: controller.signal });
           clearTimeout(timeout);
