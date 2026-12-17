@@ -673,7 +673,7 @@ const buildPrimaryCard = (r, s) => {
   }).join('');
 
   const overall = primaryOverall(r, type);
-  const first = String(r.fullName || 'The learner').trim().split(/\s+/)[0].replace(/^./, c => c.toUpperCase()).replace(/(?<=.)./g, c => c.toLowerCase());
+  const first = String(r.fullName || 'The learner').trim().split(/\s+/)[0].replace(/^./, c => c.toUpperCase()).replace(/^(.)(.+)$/, (m, a, b) => a + b.toLowerCase());
   const teacherComment = primaryTeacherComment(overall?.code, first, String(r.studentId)) +
     (both ? trendSentence(r.mid?.count ? r.mid.avg : null, r.end?.count ? r.end.avg : null, trendWordOf(s)) : '');
   const overallRemark = { EE: 'Excellent performance.', ME: 'Good performance.', AE: 'Fair. More effort needed.', BE: 'Needs extra support.' }[overall?.code] || '';
