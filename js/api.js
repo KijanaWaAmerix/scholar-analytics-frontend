@@ -20,7 +20,14 @@ const showWakeBanner = () => {
 };
 
 /* Start waking the server as soon as any page opens, so it is ready by the time you need it */
-try { fetch(`${API_BASE_URL}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {}); } catch { /* ignore */ }
+/* Only once every 4 minutes per browser tab session, not on every page, so it does not eat the request allowance */
+try {
+  const last = Number(sessionStorage.getItem('sa_wake_at') || 0);
+  if (Date.now() - last > 4 * 60 * 1000) {
+    sessionStorage.setItem('sa_wake_at', String(Date.now()));
+    fetch(`${API_BASE_URL}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
+  }
+} catch { /* ignore */ }
 
 /* ══════════════════════════════════════════════════════════
    TOKEN HELPERS
