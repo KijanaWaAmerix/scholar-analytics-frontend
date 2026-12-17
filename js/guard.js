@@ -70,16 +70,32 @@
     timeIt(API_HEALTH + '?t=' + Date.now(), 20000, 'Server (Render)', lines, one);
   }
 
+  /* The newest server problem from the last 20 seconds (no answer, 429, or a 5xx) */
+  function recentServerError() {
+    var list = window.SA_NET && window.SA_NET.errors, i, now = Date.now();
+    if (!list) return null;
+    for (i = list.length - 1; i >= 0; i--) { if (now - list[i].at < 20000) return list[i]; }
+    return null;
+  }
+  function describe(e) {
+    if (e.status === 0) return 'Could not reach the server (' + e.endpoint + '). Check your internet, then Retry.';
+    if (e.status === 429) return 'The server says too many requests were sent. Wait a minute, then Retry.';
+    return 'The server had a problem (error ' + e.status + (e.message ? ': ' + e.message : '') + ') on ' + e.endpoint + '. Retry in a moment.';
+  }
+
   function render() {
     var old = oldBrowser(), slow = slowestMs(), stuck = stillLoadingText() && (Date.now() - t0 > 10000);
-    if (!old && slow < 8000 && !stuck && !errs.length) { if (shownAt && Date.now() - shownAt > 1500) { hide(); shownAt = 0; } return; }
-    if (!old && slow < 8000 && !stuck) { return; }   /* a stray error alone is not shown */
+    var srvErr = recentServerError();
+    if (!old && slow < 8000 && !stuck && !srvErr && !errs.length) { if (shownAt && Date.now() - shownAt > 1500) { hide(); shownAt = 0; } return; }
+    if (!old && slow < 8000 && !stuck && !srvErr) { return; }   /* a stray error alone is not shown */
+    var key = old ? 'o' : srvErr ? 'e' + srvErr.at : slow >= 8000 ? 's' + Math.floor(slow / 5000) : 'x';
     var b = ensureBar();
-    if (b.getAttribute('data-k') === (old ? 'o' : slow >= 8000 ? 's' + Math.floor(slow / 5000) : 'x')) return;
-    b.setAttribute('data-k', old ? 'o' : slow >= 8000 ? 's' + Math.floor(slow / 5000) : 'x');
+    if (b.getAttribute('data-k') === key) return;
+    b.setAttribute('data-k', key);
     b.innerHTML = '';
     shownAt = Date.now();
     var msg = old ? old
+      : srvErr ? describe(srvErr)
       : slow >= 8000 ? 'Still connecting to the server (' + Math.round(slow / 1000) + 's). Your network is slow, or the server is waking up. Please wait, or retry.'
       : 'This page could not finish loading.';
     b.appendChild(el('div', 'font-weight:700', msg));

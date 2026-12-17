@@ -63,6 +63,7 @@ const Auth = {
   },
 
   clearSession: () => {
+    try { Object.keys(localStorage).filter(k => k.startsWith('sa_cache:')).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ }
     localStorage.removeItem('sa_token');
     localStorage.removeItem('sa_user');
     localStorage.removeItem('sa_school');
@@ -99,15 +100,74 @@ const AUTH_ENDPOINTS_EXEMPT_FROM_401_REDIRECT = [
   '/auth/forgot-password',
 ];
 
-/* Lets guard.js tell the person when the server is slow, instead of a silent "Loading…" */
-window.SA_NET = window.SA_NET || { seq: 0, pending: {} };
+/* Lets guard.js tell the person when the server is slow or answered with an error,
+   instead of a silent "Loading…" */
+window.SA_NET = window.SA_NET || { seq: 0, pending: {}, errors: [] };
+
+const noteNetError = (endpoint, res) => {
+  const status = res ? res.status : 0;
+  const msg = res && res.data && res.data.message ? res.data.message : '';
+  if (!res) return;   /* a redirect (e.g. to login) is not an error */
+  const worth = status === 0 || status === 429 || status >= 500;
+  if (!worth) return;
+  const list = window.SA_NET.errors;
+  list.push({ at: Date.now(), endpoint: String(endpoint).split('?')[0], status, message: msg });
+  if (list.length > 10) list.shift();
+};
+
+/* Lists that rarely change are kept for 20 seconds (so moving between pages is instant)
+   and, if the server cannot be reached, the last saved copy is shown instead of nothing. */
+const CACHEABLE = ['/classes', '/exams', '/subjects', '/settings'];
+const FRESH_MS  = 20 * 1000;
+const STALE_MS  = 7 * 24 * 60 * 60 * 1000;
+const cacheKey = (endpoint, method) => {
+  if (method !== 'GET') return null;
+  const path = String(endpoint).split('?')[0];
+  if (!CACHEABLE.includes(path)) return null;
+  const tok = Auth.getToken();
+  return tok ? `sa_cache:${tok.slice(-12)}:${endpoint}` : null;
+};
+const readCache = (key) => {
+  try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch { return null; }
+};
+const writeCache = (key, data) => {
+  try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), data })); } catch { /* storage full or blocked */ }
+};
+const clearCaches = () => {
+  try {
+    Object.keys(localStorage).filter(k => k.startsWith('sa_cache:')).forEach(k => localStorage.removeItem(k));
+  } catch { /* ignore */ }
+};
 
 const apiFetch = async (endpoint, options = {}) => {
 
+  const method = String(options.method || 'GET').toUpperCase();
+  const ckey = cacheKey(endpoint, method);
+  if (ckey) {
+    const hit = readCache(ckey);
+    if (hit && Date.now() - hit.t < FRESH_MS) return { ok: true, status: 200, data: hit.data, cached: true };
+  }
+
   const netId = ++window.SA_NET.seq;
   window.SA_NET.pending[netId] = Date.now();
-  try { return await apiFetchInner(endpoint, options); }
+  let res;
+  try { res = await apiFetchInner(endpoint, options); }
   finally { delete window.SA_NET.pending[netId]; }
+
+  if (ckey) {
+    if (res && res.ok) writeCache(ckey, res.data);
+    else if (res && (res.status === 0 || res.status >= 500)) {
+      const hit = readCache(ckey);
+      if (hit && Date.now() - hit.t < STALE_MS) {
+        noteNetError(endpoint, res);
+        return { ok: true, status: 200, data: hit.data, stale: true };
+      }
+    }
+  } else if (method !== 'GET' && res && res.ok) {
+    clearCaches();
+  }
+  noteNetError(endpoint, res);
+  return res;
 };
 
 const apiFetchInner = async (endpoint, options = {}) => {
