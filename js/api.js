@@ -6,6 +6,24 @@
 
 const API_BASE_URL = 'https://scholar-analytics-api.onrender.com/api';
 
+/* Same-website route to the API (see vercel.json). Only used on the real website, not on a local test server. */
+const SITE_API = '/api';
+const proxyUsable = () => {
+  try {
+    if (!/^https?:$/.test(location.protocol)) return false;
+    if (/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname)) return false;
+    return Date.now() > Number(sessionStorage.getItem('sa_direct_until') || 0);
+  } catch { return false; }
+};
+const markProxyBad = () => {
+  try { sessionStorage.setItem('sa_direct_until', String(Date.now() + 5 * 60 * 1000)); } catch { /* ignore */ }
+};
+/* Our own server always answers in JSON. Anything else (a web page, a plain error) came from the middle. */
+const looksLikeOurApi = (res) => {
+  const type = (res.headers && res.headers.get && res.headers.get('content-type')) || '';
+  return /json/i.test(type);
+};
+
 
 /* ══════════════════════════════════════════════════════════
    SERVER WAKE-UP (Render free hosting sleeps when idle)
@@ -25,7 +43,7 @@ try {
   const last = Number(sessionStorage.getItem('sa_wake_at') || 0);
   if (Date.now() - last > 4 * 60 * 1000) {
     sessionStorage.setItem('sa_wake_at', String(Date.now()));
-    fetch(`${API_BASE_URL}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
+    fetch(`${proxyUsable() ? SITE_API : API_BASE_URL}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
   }
 } catch { /* ignore */ }
 
@@ -196,14 +214,25 @@ const apiFetchInner = async (endpoint, options = {}) => {
     let response = null;
     let lastError = null;
 
+    /* Reads go through this same website first (Vercel passes them to the server), so the phone
+       only needs ONE connection and no extra permission check. If that route does not answer
+       properly, the old direct route is used, and remembered for 5 minutes. */
+    const viaSite = String(options.method || 'GET').toUpperCase() === 'GET' && proxyUsable();
+
     try {
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const useSite = viaSite && proxyUsable();
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 25000);
         try {
-          response = await fetch(`${API_BASE_URL}${endpoint}`, { ...config, signal: controller.signal });
+          response = await fetch(`${useSite ? SITE_API : API_BASE_URL}${endpoint}`, { ...config, signal: controller.signal });
           clearTimeout(timeout);
           lastError = null;
+          if (useSite && !looksLikeOurApi(response)) {
+            markProxyBad();
+            attempt--;            /* try the same request again, directly, without using up a retry */
+            continue;
+          }
           /* 502/503/504 = the server is still starting */
           if ([502, 503, 504].includes(response.status) && attempt < maxRetries) {
             await new Promise(r => setTimeout(r, WAKE_DELAY()));
@@ -213,6 +242,7 @@ const apiFetchInner = async (endpoint, options = {}) => {
         } catch (err) {
           clearTimeout(timeout);
           lastError = err;
+          if (useSite) { markProxyBad(); attempt--; lastError = null; continue; }
           if (attempt >= maxRetries) break;
           await new Promise(r => setTimeout(r, WAKE_DELAY()));
         }
