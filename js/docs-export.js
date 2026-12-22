@@ -40,6 +40,7 @@ const DocExport = (() => {
 
   const forPdf = (value) =>
     String(value ?? '')
+      .replace(/[\u{1D400}-\u{1D7FF}]/gu, (c) => c.normalize('NFKC'))   /* 𝑦 = 𝑚𝑥 + 𝑐 -> y = mx + c, not ? = ?? + ? */
       .replace(/[₀-₉]/g, (c) => String(SUB.indexOf(c)))
       .replace(/[⁰⁴-⁹]/g, (c) => SUP[c])
       .replace(/→/g, '->').replace(/≥/g, '>=').replace(/≤/g, '<=')
@@ -431,7 +432,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
     /* a column is never narrower than its longest word (and heading word), so words never split */
     const word = (text) => String(text || '').split(/[\s\n]+/).reduce((m, w) => Math.max(m, w.length), 0);
     const floors = flex.map((i) => {
-      const longest = Math.max(word(columns[i].header) * 1.08, ...lines.map((r) => word(r[i])));
+      const longest = Math.max(word(columns[i].header) * 1.3, ...lines.map((r) => word(r[i])));
       return Math.min(max, Math.max(min, longest * 0.6 + 1.8));
     });
     let result = null;

@@ -519,8 +519,8 @@ const schemeColumns = (withDates) => [
   { header: 'Learning experiences',       width: 16 },
   { header: 'Key inquiry questions',      width: 11 },
   { header: 'Learning resources',         width: 10 },
-  { header: 'Assessment',                 width: 8.5 },
-  { header: 'Reflection',                 width: 7.5 },
+  { header: 'Assessment',                 width: 9 },
+  { header: 'Reflection',                 width: 9.5 },
 ];
 
 const buildSchemeSpec = (t, rows, withDates = false) => {
