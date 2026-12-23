@@ -117,7 +117,7 @@ const renderGrid = () => {
               </div>
               <div>
                 <h3 style="font-size:1rem;font-weight:700;color:var(--text-dark);margin-bottom:2px;">
-                  ${cls.name}
+                  ${escapeHtml(cls.name)}
                 </h3>
                 <span style="font-size:0.72rem;font-weight:700;
                   background:${col.bg};color:${col.colour};
@@ -136,7 +136,7 @@ const renderGrid = () => {
                 title="Edit">
                 <i class="fas fa-pen"></i>
               </button>
-              <button onclick="openDeleteModal('${cls._id}','${cls.name.replace(/'/g,"\\'")}')"
+              <button onclick="openDeleteModal('${escapeHtml(cls._id)}','${escapeHtml(String(cls.name).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')"
                 style="width:32px;height:32px;border-radius:8px;border:1px solid var(--border-input);
                 background:white;color:var(--text-soft);cursor:pointer;font-size:13px;
                 display:flex;align-items:center;justify-content:center;transition:all 0.2s;"

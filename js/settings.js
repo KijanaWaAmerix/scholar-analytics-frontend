@@ -206,6 +206,9 @@ document.getElementById('changePasswordBtn')?.addEventListener('click', async ()
     return;
   }
 
+  /* a new password ends older logins, so the server sends this device a fresh token */
+  if (result.data && result.data.token) { try { localStorage.setItem('sa_token', result.data.token); } catch { /* ignore */ } }
+
   document.getElementById('currentPassword').value = '';
   document.getElementById('newPassword').value     = '';
   document.getElementById('confirmPassword').value = '';
@@ -322,7 +325,7 @@ const loadSmsExams = async () => {
 
   sel.innerHTML = '<option value="">-- Select Exam --</option>' +
     (result.data.exams || []).map(e =>
-      `<option value="${e._id}">[T${e.term}] ${e.name} — ${e.class?.name || ''}</option>`
+      `<option value="${e._id}">[T${e.term}] ${escapeHtml(e.name)} — ${e.class?.name || ''}</option>`
     ).join('');
 };
 
@@ -344,7 +347,7 @@ document.getElementById('sendTestSmsBtn')?.addEventListener('click', async () =>
   if (!res?.ok) {
     showToast('SMS failed. Check your AT credentials in .env', 'error');
     if (result) result.innerHTML =
-      `<span style="color:var(--danger);font-size:0.8rem;">Failed: ${res?.data?.message || 'Check .env'}</span>`;
+      `<span style="color:var(--danger);font-size:0.8rem;">Failed: ${escapeHtml(res?.data?.message || 'Check .env')}</span>`;
     return;
   }
 

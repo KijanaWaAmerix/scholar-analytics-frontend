@@ -83,18 +83,18 @@ const renderUsers = (users) => {
               ${getInitials(u.fullName)}
             </div>
             <div>
-              <div style="font-weight:600;color:white;">${u.fullName}</div>
+              <div style="font-weight:600;color:white;">${escapeHtml(u.fullName)}</div>
             </div>
           </div>
         </td>
-        <td style="font-size:var(--text-sm);color:rgba(255,255,255,0.55);">${u.email}</td>
+        <td style="font-size:var(--text-sm);color:rgba(255,255,255,0.55);">${escapeHtml(u.email)}</td>
         <td>
           <span style="font-size:var(--text-xs);font-weight:700;color:${roleColour[u.role]||'#94a3b8'};text-transform:capitalize;">
             ${u.role}
           </span>
         </td>
         <td style="font-size:var(--text-sm);color:rgba(255,255,255,0.45);">
-          ${u.school?.schoolName || '—'}
+          ${escapeHtml(u.school?.schoolName || '—')}
         </td>
         <td>
           <span style="font-size:var(--text-xs);font-weight:600;color:${u.isAccountSetup?'#2ecc71':'#e67e22'};">

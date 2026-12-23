@@ -118,7 +118,7 @@ const renderTable = () => {
         <td>${i + 1}</td>
         <td>
           <div>
-            <p style="font-weight:600;color:var(--text-dark);">${s.schoolName}</p>
+            <p style="font-weight:600;color:var(--text-dark);">${escapeHtml(s.schoolName)}</p>
             <p style="font-size:0.78rem;color:var(--text-soft);">${s.schoolAddress || '—'}</p>
           </div>
         </td>
