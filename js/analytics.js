@@ -55,7 +55,7 @@ const loadDropdowns = async () => {
     sel.innerHTML  = '';
     sel.appendChild(firstOpt);
     classes.forEach(c => {
-      sel.innerHTML += `<option value="${c._id}">${c.name}</option>`;
+      sel.innerHTML += `<option value="${c._id}">${escapeHtml(c.name)}</option>`;
     });
   });
 
@@ -64,7 +64,7 @@ const loadDropdowns = async () => {
   if (examSel) {
     examSel.innerHTML = '<option value="">-- Select Exam --</option>' +
       exams.map(e =>
-        `<option value="${e._id}">[T${e.term}] ${e.name} — ${e.class?.name || ''}</option>`
+        `<option value="${e._id}">[T${e.term}] ${escapeHtml(e.name)} — ${e.class?.name || ''}</option>`
       ).join('');
   }
 };
@@ -346,10 +346,10 @@ const loadAtRisk = async (examId) => {
             <div class="${getAv(s.fullName)}" style="width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:0.68rem;font-weight:700;color:white;flex-shrink:0;">
               ${getInitials(s.fullName)}
             </div>
-            <span style="font-weight:600;">${s.fullName}</span>
+            <span style="font-weight:600;">${escapeHtml(s.fullName)}</span>
           </div>
         </td>
-        <td>${s.className}</td>
+        <td>${escapeHtml(s.className)}</td>
         <td>
           <strong style="color:${gradeColour};">${s.avg}%</strong>
         </td>

@@ -625,7 +625,7 @@ const buildPrimaryCard = (r, s) => {
     if (!l) return `<div style="text-align:${full ? 'left' : 'center'};font-size:15.5px;font-weight:800;">—</div>`;
     return full
       ? `<span style="font-weight:800;font-size:15.5px;">${l.code}</span> <span style="font-size:12px;font-weight:600;">${escHtml(l.full)}</span>`
-      : `<div style="text-align:center;font-weight:800;font-size:15px;">${l.code}</div>`;
+      : `<div style="text-align:center;font-weight:800;font-size:15px;">${escapeHtml(l.code)}</div>`;
   };
 
   /* Remark follows the level of the learning area: the average of Mid and End Term on a Mid + End card */
@@ -706,9 +706,9 @@ const buildPrimaryCard = (r, s) => {
   /* ── key ── */
   const keyCells = PRIMARY_SCALE.map((l, i) => `
     <div style="padding:3px 4px 6px;text-align:center;${i ? `border-left:2px solid ${LINE};` : ''}">
-      <div style="font-size:14px;font-weight:800;color:${INK};">${l.code}</div>
+      <div style="font-size:14px;font-weight:800;color:${INK};">${escapeHtml(l.code)}</div>
       <div style="font-size:12px;font-weight:700;color:${INK};">${l.full}</div>
-      <div style="font-size:12px;font-weight:600;color:${INK};">${l.label}</div>
+      <div style="font-size:12px;font-weight:600;color:${INK};">${escapeHtml(l.label)}</div>
     </div>`).join('');
 
   const classTeacher = (s.classTeachers || {})[r.streamName] || s.teacher;
@@ -875,7 +875,7 @@ const buildPrimarySheet = (allResults, s) => {
   const cols = 4 + (xCount > 0 ? 1 : 0);
   const distCells = PRIMARY_SCALE.map(l => `
     <div style="text-align:center;padding:7px 4px;background:#ffffff;border-right:1px solid ${LINE};">
-      <div style="font-size:11px;font-weight:800;">${l.code}</div>
+      <div style="font-size:11px;font-weight:800;">${escapeHtml(l.code)}</div>
       <div style="font-size:16px;font-weight:800;">${dist[l.code]}</div>
     </div>`).join('') + (xCount > 0 ? `
     <div style="text-align:center;padding:7px 4px;background:#ffffff;">
@@ -965,7 +965,7 @@ const buildPrimarySheet = (allResults, s) => {
     </table>
   </div>
   <div style="padding:5px 14px;font-size:10.5px;border-top:1px solid ${LINE};">
-    Learner position is assigned using total marks. Performance level is calculated using average marks. Marks are rounded to the nearest whole number before the level is worked out.<br/><strong>Performance level:</strong> ${PRIMARY_SCALE.map(l => `${l.code} = ${l.full} (${l.label})`).join(' &nbsp;·&nbsp; ')}
+    Learner position is assigned using total marks. Performance level is calculated using average marks. Marks are rounded to the nearest whole number before the level is worked out.<br/><strong>Performance level:</strong> ${PRIMARY_SCALE.map(l => `${escapeHtml(l.code)} = ${l.full} (${escapeHtml(l.label)})`).join(' &nbsp;·&nbsp; ')}
   </div>
 
   ${bar('Overall level distribution', true)}

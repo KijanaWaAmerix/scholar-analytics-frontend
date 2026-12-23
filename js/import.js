@@ -76,7 +76,7 @@ const loadClasses = async () => {
   if (sel) {
     sel.innerHTML = '<option value="">-- Select Class --</option>' +
       (result.data.classes || []).map(c =>
-        `<option value="${c._id}">${c.name}</option>`
+        `<option value="${c._id}">${escapeHtml(c.name)}</option>`
       ).join('');
   }
 };
@@ -98,7 +98,7 @@ const loadExams = async () => {
   if (sel) {
     sel.innerHTML = '<option value="">-- Select Exam --</option>' +
       result.data.exams.map(e =>
-        `<option value="${e._id}">${e.name}</option>`
+        `<option value="${e._id}">${escapeHtml(e.name)}</option>`
       ).join('');
   }
 };

@@ -43,7 +43,7 @@ const loadClasses = async () => {
 
   sel.innerHTML = '<option value="">-- Select Class --</option>';
   state.classes.forEach(cls => {
-    sel.innerHTML += `<option value="${cls._id}">${cls.name}</option>`;
+    sel.innerHTML += `<option value="${cls._id}">${escapeHtml(cls.name)}</option>`;
   });
 
   /* Check URL params for pre-selected class */
@@ -104,10 +104,10 @@ const renderTable = () => {
   tbody.innerHTML = state.subjects.map((s, i) => `
     <tr>
       <td>${i + 1}</td>
-      <td><code style="background:rgba(26,82,118,0.08);color:var(--primary);padding:3px 8px;border-radius:5px;font-size:0.80rem;font-weight:700;">${s.code}</code></td>
-      <td><strong>${s.name}</strong></td>
+      <td><code style="background:rgba(26,82,118,0.08);color:var(--primary);padding:3px 8px;border-radius:5px;font-size:0.80rem;font-weight:700;">${escapeHtml(s.code)}</code></td>
+      <td><strong>${escapeHtml(s.name)}</strong></td>
       <td><span style="font-size:0.78rem;color:var(--text-soft);">${s.learningArea || '—'}</span></td>
-      <td>${s.teacher?.fullName || '<span style="color:#94a3b8;">Not assigned</span>'}</td>
+      <td>${s.teacher?.fullName ? escapeHtml(s.teacher.fullName) : '<span style="color:#94a3b8;">Not assigned</span>'}</td>
       <td>
         <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:0.72rem;font-weight:700;
           background:${s.isActive ? 'rgba(39,174,96,0.10)' : 'rgba(209,220,235,0.4)'};

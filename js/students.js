@@ -64,7 +64,7 @@ const loadClasses = async () => {
   if (filterSel) {
     filterSel.innerHTML = '<option value="">All Classes</option>' +
       state.classes.map(c =>
-        `<option value="${c._id}">${c.name}</option>`
+        `<option value="${c._id}">${escapeHtml(c.name)}</option>`
       ).join('');
   }
 
@@ -73,7 +73,7 @@ const loadClasses = async () => {
   if (modalSel) {
     modalSel.innerHTML = '<option value="">-- Select Class --</option>' +
       state.classes.map(c =>
-        `<option value="${c._id}">${c.name}</option>`
+        `<option value="${c._id}">${escapeHtml(c.name)}</option>`
       ).join('');
   }
 
@@ -82,7 +82,7 @@ const loadClasses = async () => {
   if (importSel) {
     importSel.innerHTML = '<option value="">-- Select Class --</option>' +
       state.classes.map(c =>
-        `<option value="${c._id}">${c.name}</option>`
+        `<option value="${c._id}">${escapeHtml(c.name)}</option>`
       ).join('');
   }
 };
@@ -208,7 +208,7 @@ const renderTable = () => {
               ${getInitials(s.fullName)}
             </div>
             <div>
-              <div class="student-name">${s.fullName}</div>
+              <div class="student-name">${escapeHtml(s.fullName)}</div>
               <div class="student-dob">${dob}</div>
             </div>
           </div>
@@ -228,7 +228,7 @@ const renderTable = () => {
         <td>
           <span class="class-badge">
             <i class="fas fa-school" style="font-size:9px;"></i>
-            ${s.class?.name || '—'}
+            ${escapeHtml(s.class?.name || '—')}
           </span>
         </td>
 
@@ -256,7 +256,7 @@ const renderTable = () => {
         <!-- Actions -->
         <td class="th-actions">
           <button class="action-btn edit"   onclick="openEdit('${s._id}')" title="Edit"><i class="fas fa-pen"></i></button>
-          <button class="action-btn delete" onclick="openDelete('${s._id}','${s.fullName.replace(/'/g,"\\'")}')  " title="Delete"><i class="fas fa-trash"></i></button>
+          <button class="action-btn delete" onclick="openDelete('${escapeHtml(s._id)}','${escapeHtml(String(s.fullName).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')  " title="Delete"><i class="fas fa-trash"></i></button>
         </td>
 
       </tr>`;
@@ -541,8 +541,7 @@ const toGender = (g) => {
   return null;
 };
 
-const escapeHtml = (t) => String(t ?? '').replace(/[&<>"']/g, c =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* escapeHtml comes from api.js */
 
 /* Find the header row anywhere in the first rows (school titles above it are fine),
    then read the name / gender / admission / assessment columns. Marks, totals and

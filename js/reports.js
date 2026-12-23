@@ -2468,7 +2468,7 @@ const renderRecentReports = () => {
         <i class="fas ${icons[r.type] || 'fa-file'}"></i>
       </div>
       <div class="recent-report-info">
-        <p class="recent-report-name">${r.name}</p>
+        <p class="recent-report-name">${escapeHtml(r.name)}</p>
         <p class="recent-report-meta">${r.meta} &bull; ${r.time}</p>
       </div>
       <div class="recent-report-actions">

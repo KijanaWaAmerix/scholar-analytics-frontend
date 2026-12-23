@@ -79,7 +79,7 @@ const renderRecentSchools = (schools) => {
 
     return `
       <tr>
-        <td style="font-weight:600;color:white;">${s.schoolName}</td>
+        <td style="font-weight:600;color:white;">${escapeHtml(s.schoolName)}</td>
         <td>${statusHtml}</td>
         <td>${planHtml}</td>
         <td style="color:rgba(255,255,255,0.55);">--</td>

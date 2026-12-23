@@ -358,8 +358,8 @@ const renderSubjectAverages = (averages) => {
   wrap.innerHTML = `<div class="subj-avg-grid">
     ${averages.map(s => `
       <div class="subj-avg-item">
-        <div class="subj-avg-code">${s.code}</div>
-        <div class="subj-avg-name">${s.name}</div>
+        <div class="subj-avg-code">${escapeHtml(s.code)}</div>
+        <div class="subj-avg-name">${escapeHtml(s.name)}</div>
         <div class="subj-avg-score">${s.avg}%</div>
         <div class="subj-avg-bar-wrap">
           <div class="subj-avg-bar-fill"
@@ -403,7 +403,7 @@ const renderTable = (results, subjects) => {
     </tr>
     <tr>
       ${subjects.map(s =>
-        `<th class="col-subj" title="${s.name}">${s.code}</th>`
+        `<th class="col-subj" title="${escapeHtml(s.name)}">${escapeHtml(s.code)}</th>`
       ).join('')}
     </tr>`;
 
@@ -468,15 +468,15 @@ const renderTable = (results, subjects) => {
               ${getInitials(r.fullName)}
             </div>
             <div>
-              <div class="res-name">${r.fullName}</div>
+              <div class="res-name">${escapeHtml(r.fullName)}</div>
               <div class="res-gender">${r.gender?.charAt(0).toUpperCase()+r.gender?.slice(1)||'—'}</div>
             </div>
           </div>
         </td>
         <td class="col-upi">
-          <span class="upi-code">${r.upiNumber || '—'}</span>
+          <span class="upi-code">${escapeHtml(r.upiNumber || '—')}</span>
         </td>
-        ${showStream ? `<td class="col-upi"><span class="upi-code">${r.streamName || '—'}</span></td>` : ''}
+        ${showStream ? `<td class="col-upi"><span class="upi-code">${escapeHtml(r.streamName || '—')}</span></td>` : ''}
         ${subjectCells}
         <td><span class="res-total">${r.totalScore}</span></td>
         <td><span class="res-avg">${r.avgScore}%</span></td>
@@ -576,7 +576,7 @@ window.viewStudent = (studentId) => {
 
           return `
             <div class="detail-subject-row" style="background:${rowBg};">
-              <div class="detail-subj-name">${sr.name}</div>
+              <div class="detail-subj-name">${escapeHtml(sr.name)}</div>
               <div class="detail-subj-score-bar">
                 <div class="detail-subj-score-fill"
                   style="width:${pct}%;background:${colour};"></div>

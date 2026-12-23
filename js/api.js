@@ -50,6 +50,13 @@ try {
 /* ══════════════════════════════════════════════════════════
    TOKEN HELPERS
 ══════════════════════════════════════════════════════════ */
+/* Text that came from the database (names, titles, remarks) must go through this before it is put into a page
+   with innerHTML, so a name such as <img onerror=...> is shown as text and never runs. */
+const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+));
+window.escapeHtml = escapeHtml;
+
 const Auth = {
 
   getToken: () => {
