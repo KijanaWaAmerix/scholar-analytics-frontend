@@ -2,7 +2,7 @@
    If a page cannot finish loading, it says WHY on the screen instead of "Loading..." forever,
    and offers Retry and a one-tap connection check. */
 (function () {
-  var API_HEALTH = 'https://scholar-analytics-api.onrender.com/api/health';
+  var API_HEALTH = (/^https?:$/.test(location.protocol) && !/\.vercel\.app$/.test(location.hostname) && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) ? location.origin : 'https://scholar-analytics-api.onrender.com') + '/api/health';
   var errs = [];
   var bar = null, shownAt = 0;
 

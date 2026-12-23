@@ -4,7 +4,15 @@
    Used by every page to talk to the backend
 ═══════════════════════════════════════════════════════════ */
 
-const API_BASE_URL = 'https://scholar-analytics-api.onrender.com/api';
+/* When the pages are served by the API server itself (the Docker deployment), the API is on the same address.
+   Only the old Vercel site and a developer's own computer still talk to the Render address. */
+const API_BASE_URL = (() => {
+  try {
+    const h = location.hostname;
+    if (/^https?:$/.test(location.protocol) && !/\.vercel\.app$/.test(h) && !/^(localhost|127\.|192\.168\.|10\.)/.test(h)) return `${location.origin}/api`;
+  } catch { /* fall through */ }
+  return 'https://scholar-analytics-api.onrender.com/api';
+})();
 
 /* Same-website route to the API (see vercel.json). Only used on the real website, not on a local test server. */
 const SITE_API = '/api';
