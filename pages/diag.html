@@ -21,7 +21,7 @@
 <pre id="out">Not started.</pre>
 <script>
 (function () {
-  var API = 'https://scholar-analytics-api.onrender.com/api';
+  var API = (/^https?:$/.test(location.protocol) && !/\.vercel\.app$/.test(location.hostname) && !/^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname) ? location.origin : 'https://scholar-analytics-api.onrender.com') + '/api';
   var out = document.getElementById('out'), verdict = document.getElementById('verdict'), lines = [], R = {};
   function log(t) { lines.push(t); out.textContent = lines.join('\n'); }
   function token() { try { return localStorage.getItem('sa_token'); } catch (e) { return null; } }
