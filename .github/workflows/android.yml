@@ -3,7 +3,7 @@ name: Build Android app
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, feat/android-app]
     paths:
       - 'android-app/**'
       - '.github/workflows/android.yml'
