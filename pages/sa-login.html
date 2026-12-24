@@ -208,9 +208,9 @@
     </div>
 
     <div class="sa-field">
-      <label>Username</label>
-      <input type="text" id="saEmail" class="sa-input"
-        placeholder="Username" autocomplete="username" autocapitalize="none"/>
+      <label>Email Address</label>
+      <input type="email" id="saEmail" class="sa-input"
+        placeholder="superadmin@email.com" autocomplete="email"/>
     </div>
 
     <div class="sa-field">
@@ -276,7 +276,7 @@
     const password = document.getElementById('saPassword')?.value;
 
     if (!email || !password) {
-      showError('Please enter your username and password.');
+      showError('Please enter your email and password.');
       return;
     }
 
