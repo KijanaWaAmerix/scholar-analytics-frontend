@@ -430,10 +430,17 @@ async function openAccountsModal(schoolId) {
               · ${a.signedIn ? 'signed in on a device' : 'not signed in'}
             </div>
           </div>
-          <div><button class="btn-cancel" data-reset="${escapeHtml(a._id)}">Set new password</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-cancel" data-signout="${escapeHtml(a._id)}">Sign out device</button>
+            <button class="btn-cancel" data-reset="${escapeHtml(a._id)}">Set new password</button></div>
         </div>
         <div id="pw-${escapeHtml(a._id)}"></div>
       </div>`).join('');
+    box.querySelectorAll('[data-signout]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('Sign this account out of its device now?')) return;
+      const r = await API.post('/superadmin/users/' + b.dataset.signout + '/signout', {});
+      showToast(r.ok ? 'Signed out.' : ((r.data && r.data.message) || 'Failed'), r.ok ? 'success' : 'error');
+    }));
     box.querySelectorAll('[data-reset]').forEach(b => b.addEventListener('click', () => resetAccountPassword(b.dataset.reset, b)));
   } catch (e) {
     box.textContent = 'Could not load accounts: ' + (e.message || 'error');
