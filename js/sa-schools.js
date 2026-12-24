@@ -63,6 +63,15 @@ const renderStats = () => {
    RENDER TABLE
 ══════════════════════════════════════════════════════════ */
 const selected = new Set();
+const sortState = { key: null, dir: 1 };
+
+document.querySelector('#schoolsTable thead')?.addEventListener('click', (e) => {
+  const th = e.target.closest && e.target.closest('th[data-sort]');
+  if (!th) return;
+  sortState.dir = (sortState.key === th.dataset.sort) ? -sortState.dir : 1;
+  sortState.key = th.dataset.sort;
+  renderTable();
+});
 
 const renderTable = () => {
   const tbody = document.getElementById('schoolsTableBody');
@@ -84,6 +93,26 @@ const renderTable = () => {
   if (status && status !== 'all') {
     schools = schools.filter(s => s.status === status);
   }
+
+  /* Sorting (click a column heading) */
+  if (sortState.key) {
+    const val = (s) => ({
+      name    : (s.schoolName || '').toLowerCase(),
+      status  : s.status || '',
+      plan    : s.subscription?.plan || '',
+      students: s.studentCount || 0,
+      expiry  : s.subscription?.expiryDate ? new Date(s.subscription.expiryDate).getTime() : Infinity,
+      days    : s.subscription?.expiryDate ? new Date(s.subscription.expiryDate).getTime() : Infinity,
+    })[sortState.key];
+    schools.sort((a, b) => {
+      const x = val(a), y = val(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * sortState.dir;
+    });
+  }
+  document.querySelectorAll('#schoolsTable th[data-sort]').forEach(th => {
+    th.classList.toggle('asc',  th.dataset.sort === sortState.key && sortState.dir === 1);
+    th.classList.toggle('desc', th.dataset.sort === sortState.key && sortState.dir === -1);
+  });
 
   if (!schools.length) {
     tbody.innerHTML = `
