@@ -72,6 +72,22 @@
       </div>
     </div>
 
+    <div class="sa-card" style="padding:16px;max-width:520px;margin-bottom:20px;">
+      <h3 style="margin:0 0 6px;">Two-step login</h3>
+      <p id="tfStatus" style="margin:0 0 10px;font-size:0.88rem;">Checking…</p>
+      <div id="tfKeyBox" style="display:none;font-size:0.88rem;">
+        <p style="margin:0 0 6px;">1. In Google Authenticator (or any authenticator app) choose <strong>Enter a setup key</strong> and type this key:</p>
+        <input class="input" id="tfSecret" readonly style="font-family:monospace;"/>
+        <p style="margin:8px 0 6px;">2. Type the 6-digit code the app shows:</p>
+      </div>
+      <input class="input" id="tfCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="display:none;max-width:200px;"/>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <button class="sa-btn-primary" id="tfBtn">Turn on</button>
+        <input class="input" id="tfPw" type="password" placeholder="Current password" style="display:none;max-width:200px;"/>
+      </div>
+      <p id="tfMsg" style="font-size:0.85rem;margin:8px 0 0;"></p>
+    </div>
+
     <div class="sa-card" style="padding:16px;">
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <button class="btn-cancel" data-kind="">All</button>

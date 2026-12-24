@@ -60,3 +60,40 @@ document.getElementById('saveCreds').addEventListener('click', async () => {
 });
 
 loadAudit();
+
+/* ── Two-step login ── */
+let tfOn = false, tfStarted = false;
+const tfMsg = (t, ok) => { const m = document.getElementById('tfMsg'); m.style.color = ok ? '#1e7e34' : '#b3261e'; m.textContent = t; };
+async function tfLoad() {
+  const r = await API.get('/superadmin/me/2fa');
+  tfOn = !!(r.ok && r.data.enabled);
+  document.getElementById('tfStatus').textContent = tfOn ? 'ON — a code from your phone is needed to log in.' : 'OFF — only your password protects this panel.';
+  document.getElementById('tfBtn').textContent = tfOn ? 'Turn off' : 'Turn on';
+  document.getElementById('tfPw').style.display = tfOn ? 'inline-block' : 'none';
+  document.getElementById('tfKeyBox').style.display = (!tfOn && tfStarted) ? 'block' : 'none';
+  document.getElementById('tfCode').style.display = (tfOn || tfStarted) ? 'block' : 'none';
+}
+document.getElementById('tfBtn').addEventListener('click', async () => {
+  const code = document.getElementById('tfCode').value.trim();
+  if (tfOn) {
+    const r = await API.post('/superadmin/me/2fa/disable', { currentPassword: document.getElementById('tfPw').value, code });
+    if (!r.ok) return tfMsg((r.data && r.data.message) || 'Failed', false);
+    tfStarted = false; document.getElementById('tfCode').value = ''; tfMsg('Turned off.', true); return tfLoad();
+  }
+  if (!tfStarted) {
+    const r = await API.post('/superadmin/me/2fa/setup', {});
+    if (!r.ok) return tfMsg((r.data && r.data.message) || 'Failed', false);
+    tfStarted = true;
+    document.getElementById('tfSecret').value = r.data.secret;
+    document.getElementById('tfKeyBox').style.display = 'block';
+    document.getElementById('tfCode').style.display = 'block';
+    document.getElementById('tfBtn').textContent = 'Confirm and turn on';
+    return tfMsg('Add the key to your app, then type the code and press the button again.', true);
+  }
+  const r = await API.post('/superadmin/me/2fa/enable', { code });
+  if (!r.ok) return tfMsg((r.data && r.data.message) || 'Failed', false);
+  tfStarted = false; document.getElementById('tfCode').value = ''; tfMsg('Two-step login is now on.', true); tfLoad();
+});
+tfLoad();
+
+
