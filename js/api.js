@@ -277,6 +277,13 @@ const apiFetchInner = async (endpoint, options = {}) => {
       data = { success: false, message: 'Invalid server response' };
     }
 
+    /* Signed in on another device */
+    if (response.status === 401 && data.errorCode === 'SESSION_REPLACED') {
+      try { Auth.clearSession(); } catch (e) {}
+      window.location.href = (location.pathname.indexOf('/pages/') !== -1 ? '../pages/' : 'pages/') + 'login.html?reason=SESSION_REPLACED';
+      throw new Error(data.message || 'Signed in on another device');
+    }
+
     /* School locked */
     if (
       data.errorCode === 'SCHOOL_LOCKED' ||
@@ -761,3 +768,20 @@ window.addEventListener('appinstalled', () => {
   console.log('[PWA] App installed!');
   deferredInstallPrompt = null;
 });
+
+/* Banners from the SuperAdmin + "Report a problem" button for school users */
+(function () {
+  const start = () => {
+    try {
+      if (!Auth.getToken()) return;
+      const u = Auth.getUser();
+      if (!u || u.role === 'superadmin') return;
+      if (/login|setup|reset|forgot|diag/.test(location.pathname)) return;
+      const s = document.createElement('script');
+      s.src = (location.pathname.indexOf('/pages/') !== -1 ? '../js/' : 'js/') + 'notices.js';
+      document.body.appendChild(s);
+    } catch (e) { /* never block the page */ }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();

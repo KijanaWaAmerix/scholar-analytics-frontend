@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <noscript><div style="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3261e;color:#fff;font:15px/1.4 sans-serif;padding:14px">JavaScript is switched off or blocked in this browser, so Scholar Analytics cannot load. Turn JavaScript on for this site, or open the link in Chrome.</div></noscript>
+  <script>(function(){var t=setTimeout(function(){var m='';if(typeof Auth==='undefined'&&typeof apiFetch==='undefined'){m='The app files did not start on this phone. '+(typeof window.SA_NET==='undefined'?'No app script ran at all (blocked or not downloaded). ':'')+'Tap Reload; if it repeats, open the Connection test link on the login page';}
+  if(!m)return;var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#b3261e;color:#fff;font:15px/1.4 sans-serif;padding:14px';d.textContent=m;(document.body||document.documentElement).appendChild(d);},9000);window.__saBootTimer=t;})();</script>
+  <script src="../js/guard.js"></script>
+  <title>Scholar Analytics — Notices &amp; Support</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link rel="stylesheet" href="../css/sa.css"/>
+  <link rel="stylesheet" href="../css/mobile.css"/>
+  <link rel="stylesheet" href="../vendor/fonts/fonts.css"/>
+  <link rel="stylesheet" href="../vendor/fa/css/all.min.css"/>
+</head>
+<body class="sa-body">
+
+  <header class="sa-topbar">
+    <div class="sa-topbar-left">
+      <div class="sa-brand">
+        <div class="sa-brand-icon"><i class="fas fa-shield-halved"></i></div>
+        <div>
+          <div class="sa-brand-name">Scholar Analytics</div>
+          <div class="sa-brand-sub">SuperAdmin Panel</div>
+        </div>
+      </div>
+    </div>
+    <div class="sa-topbar-right">
+      <div class="sa-admin-chip">
+        <i class="fas fa-circle" style="font-size:7px;color:#9b59b6;"></i>
+        <span id="saAdminName">SuperAdmin</span>
+      </div>
+      <button class="sa-logout-btn" id="saLogoutBtn">
+        <i class="fas fa-arrow-right-from-bracket"></i> Logout
+      </button>
+    </div>
+  </header>
+
+  <nav class="sa-nav">
+    <a href="sa-dashboard.html" class="sa-nav-item">
+      <i class="fas fa-gauge-high"></i> Dashboard
+    </a>
+    <a href="sa-schools.html" class="sa-nav-item">
+      <i class="fas fa-school"></i> Schools
+    </a>
+    <a href="sa-users.html" class="sa-nav-item">
+      <i class="fas fa-users"></i> Users
+    </a>
+    <a href="sa-notices.html" class="sa-nav-item active">
+      <i class="fas fa-bullhorn"></i> Notices
+    </a>
+    <a href="sa-security.html" class="sa-nav-item">
+      <i class="fas fa-user-shield"></i> Security
+    </a>
+    </nav>
+
+  <main class="sa-main">
+    <div class="sa-page-header"><div>
+      <h1 class="sa-page-title">Notices &amp; Support</h1>
+      <p class="sa-page-sub">Send a banner to schools, and answer problem reports</p>
+    </div></div>
+
+    <div class="sa-card" style="padding:16px;max-width:620px;margin-bottom:20px;">
+      <h3 style="margin:0 0 10px;">New announcement</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <input class="input" id="anTitle" maxlength="120" placeholder="Title"/>
+        <textarea class="input" id="anMsg" maxlength="1000" rows="3" placeholder="Message"></textarea>
+        <select class="input" id="anLevel"><option value="info">Info</option><option value="warning">Warning</option><option value="urgent">Urgent</option></select>
+        <select class="input" id="anDays"><option value="3">Show for 3 days</option><option value="7" selected>Show for 7 days</option><option value="30">Show for 30 days</option></select>
+        <select class="input" id="anSchools" multiple size="5"></select>
+        <small>Leave all schools unselected to send to every school.</small>
+        <button class="sa-btn-primary" id="anSend">Send announcement</button>
+        <p id="anMsgOut" style="margin:0;font-size:0.85rem;"></p>
+      </div>
+      <h4 style="margin:16px 0 6px;">Active announcements</h4>
+      <div id="anList">Loading…</div>
+    </div>
+
+    <div class="sa-card" style="padding:16px;">
+      <h3 style="margin:0 0 10px;">Problem reports</h3>
+      <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;">
+        <button class="btn-cancel" data-st="">All</button>
+        <button class="btn-cancel" data-st="open">Open</button>
+        <button class="btn-cancel" data-st="answered">Answered</button>
+        <button class="btn-cancel" data-st="closed">Closed</button>
+      </div>
+      <div id="tkList">Loading…</div>
+    </div>
+  </main>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/sa-notices.js"></script>
+</body>
+</html>

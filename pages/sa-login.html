@@ -219,6 +219,12 @@
         placeholder="Enter password" autocomplete="current-password"/>
     </div>
 
+    <div class="sa-field" id="saCodeField" style="display:none;">
+      <label>Authenticator code</label>
+      <input type="text" id="saCode" class="sa-input" inputmode="numeric" maxlength="6"
+        placeholder="6-digit code" autocomplete="one-time-code"/>
+    </div>
+
     <button class="sa-btn-login" id="saLoginBtn">
       <span id="saLoginText">
         <i class="fas fa-shield-halved"></i> &nbsp;Access Control Panel
@@ -278,11 +284,21 @@
     loginText.style.display    = 'none';
     loginSpinner.style.display = 'inline';
 
-    const result = await API.post('/auth/login', { email, password });
+    const codeVal = (document.getElementById('saCode')?.value || '').trim();
+    const payload = { email, password };
+    if (codeVal) payload.code = codeVal;
+    const result = await API.post('/auth/login', payload);
 
     loginBtn.disabled          = false;
     loginText.style.display    = 'inline';
     loginSpinner.style.display = 'none';
+
+    if (result?.data?.errorCode === 'TOTP_REQUIRED' || result?.data?.errorCode === 'TOTP_INVALID') {
+      document.getElementById('saCodeField').style.display = 'block';
+      document.getElementById('saCode')?.focus();
+      showError(result.data.message);
+      return;
+    }
 
     if (!result?.ok) {
       showError(result?.data?.message || 'Invalid credentials.');

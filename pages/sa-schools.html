@@ -47,6 +47,12 @@
     <a href="sa-users.html" class="sa-nav-item">
       <i class="fas fa-users"></i> Users
     </a>
+    <a href="sa-security.html" class="sa-nav-item">
+      <i class="fas fa-user-shield"></i> Security
+    </a>
+      <a href="sa-notices.html" class="sa-nav-item">
+      <i class="fas fa-bullhorn"></i> Notices
+    </a>
   </nav>
 
   <main class="sa-main">
@@ -76,13 +82,24 @@
       </select>
     </div>
 
+    <!-- Bulk actions (appear when schools are ticked) -->
+    <div id="bulkBar" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:10px;border-radius:10px;background:rgba(142,68,173,0.10);">
+      <strong id="bulkCount">0 selected</strong>
+      <button class="btn-cancel" id="bulkLock">Lock</button>
+      <button class="btn-cancel" id="bulkUnlock">Unlock</button>
+      <select id="bulkMonths" class="input" style="width:auto;">
+        <option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12" selected>12 months</option>
+      </select>
+      <button class="btn-cancel" id="bulkExtend">Extend</button>
+    </div>
+
     <!-- Schools table -->
     <div class="sa-card">
       <div class="sa-table-wrapper">
         <table class="sa-table" id="schoolsTable">
           <thead>
             <tr>
-              <th>#</th>
+              <th><input type="checkbox" id="selAll" aria-label="Select all"/> #</th>
               <th>School Name</th>
               <th>Admin Email</th>
               <th>Status</th>
@@ -198,6 +215,14 @@
             </select>
           </div>
           <div class="form-group">
+            <label>Amount paid (KES) — optional</label>
+            <input type="number" min="0" id="extendAmount" class="input" placeholder="e.g. 15000"/>
+          </div>
+          <div class="form-group">
+            <label>M-Pesa code / reference — optional</label>
+            <input type="text" maxlength="60" id="extendRef" class="input" placeholder="e.g. SLK1A2B3C4"/>
+          </div>
+          <div class="form-group">
             <label>Plan</label>
             <select id="extendPlan" class="input">
               <option value="">Keep Current Plan</option>
@@ -245,6 +270,25 @@
       <div class="modal-footer">
         <button class="btn-cancel" id="copyCredentialsBtn"><i class="fas fa-copy"></i> Copy</button>
         <button class="btn-primary" id="closeCredentialsBtn">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCOUNTS MODAL -->
+  <div class="modal-overlay" id="accountsModalOverlay">
+    <div class="modal" style="max-width:720px;width:95%;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="accountsTitle">Accounts</h3>
+          <p class="modal-subtitle">Passwords are stored scrambled and cannot be read. Use "Set new password" to get a fresh one.</p>
+        </div>
+        <button class="modal-close" id="closeAccounts"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body" style="max-height:65vh;overflow:auto;">
+        <div id="accountsList">Loading…</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="closeAccountsBtn">Close</button>
       </div>
     </div>
   </div>

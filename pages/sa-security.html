@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <noscript><div style="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3261e;color:#fff;font:15px/1.4 sans-serif;padding:14px">JavaScript is switched off or blocked in this browser, so Scholar Analytics cannot load. Turn JavaScript on for this site, or open the link in Chrome.</div></noscript>
+  <script>(function(){var t=setTimeout(function(){var m='';if(typeof Auth==='undefined'&&typeof apiFetch==='undefined'){m='The app files did not start on this phone. '+(typeof window.SA_NET==='undefined'?'No app script ran at all (blocked or not downloaded). ':'')+'Tap Reload; if it repeats, open the Connection test link on the login page';}
+  if(!m)return;var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#b3261e;color:#fff;font:15px/1.4 sans-serif;padding:14px';d.textContent=m;(document.body||document.documentElement).appendChild(d);},9000);window.__saBootTimer=t;})();</script>
+  <script src="../js/guard.js"></script>
+  <title>Scholar Analytics — Security</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link rel="stylesheet" href="../css/sa.css"/>
+  <link rel="stylesheet" href="../css/mobile.css"/>
+  <link rel="stylesheet" href="../vendor/fonts/fonts.css"/>
+  <link rel="stylesheet" href="../vendor/fa/css/all.min.css"/>
+</head>
+<body class="sa-body">
+
+  <header class="sa-topbar">
+    <div class="sa-topbar-left">
+      <div class="sa-brand">
+        <div class="sa-brand-icon"><i class="fas fa-shield-halved"></i></div>
+        <div>
+          <div class="sa-brand-name">Scholar Analytics</div>
+          <div class="sa-brand-sub">SuperAdmin Panel</div>
+        </div>
+      </div>
+    </div>
+    <div class="sa-topbar-right">
+      <div class="sa-admin-chip">
+        <i class="fas fa-circle" style="font-size:7px;color:#9b59b6;"></i>
+        <span id="saAdminName">SuperAdmin</span>
+      </div>
+      <button class="sa-logout-btn" id="saLogoutBtn">
+        <i class="fas fa-arrow-right-from-bracket"></i> Logout
+      </button>
+    </div>
+  </header>
+
+  <nav class="sa-nav">
+    <a href="sa-dashboard.html" class="sa-nav-item">
+      <i class="fas fa-gauge-high"></i> Dashboard
+    </a>
+    <a href="sa-schools.html" class="sa-nav-item">
+      <i class="fas fa-school"></i> Schools
+    </a>
+    <a href="sa-users.html" class="sa-nav-item">
+      <i class="fas fa-users"></i> Users
+    </a>
+    <a href="sa-security.html" class="sa-nav-item active">
+      <i class="fas fa-user-shield"></i> Security
+    </a>
+      <a href="sa-notices.html" class="sa-nav-item">
+      <i class="fas fa-bullhorn"></i> Notices
+    </a>
+  </nav>
+
+  <main class="sa-main">
+    <div class="sa-page-header"><div>
+      <h1 class="sa-page-title">Security</h1>
+      <p class="sa-page-sub">Your login details, and a record of everything done in this panel</p>
+    </div></div>
+
+    <div class="sa-card" style="padding:16px;max-width:520px;margin-bottom:20px;">
+      <h3 style="margin:0 0 10px;">Change my email / password</h3>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <input class="input" id="curPw" type="password" placeholder="Current password" autocomplete="current-password"/>
+        <input class="input" id="newEmail" type="email" placeholder="New email (leave empty to keep)" autocomplete="off"/>
+        <input class="input" id="newPw" type="password" placeholder="New password (10+ chars, capital, small, number)" autocomplete="new-password"/>
+        <button class="sa-btn-primary" id="saveCreds">Save changes</button>
+        <p id="credMsg" style="font-size:0.85rem;margin:0;"></p>
+      </div>
+    </div>
+
+    <div class="sa-card" style="padding:16px;max-width:520px;margin-bottom:20px;">
+      <h3 style="margin:0 0 6px;">Two-step login</h3>
+      <p id="tfStatus" style="margin:0 0 10px;font-size:0.88rem;">Checking…</p>
+      <div id="tfKeyBox" style="display:none;font-size:0.88rem;">
+        <p style="margin:0 0 6px;">1. In Google Authenticator (or any authenticator app) choose <strong>Enter a setup key</strong> and type this key:</p>
+        <input class="input" id="tfSecret" readonly style="font-family:monospace;"/>
+        <p style="margin:8px 0 6px;">2. Type the 6-digit code the app shows:</p>
+      </div>
+      <input class="input" id="tfCode" inputmode="numeric" maxlength="6" placeholder="6-digit code" style="display:none;max-width:200px;"/>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
+        <button class="sa-btn-primary" id="tfBtn">Turn on</button>
+        <input class="input" id="tfPw" type="password" placeholder="Current password" style="display:none;max-width:200px;"/>
+      </div>
+      <p id="tfMsg" style="font-size:0.85rem;margin:8px 0 0;"></p>
+    </div>
+
+    <div class="sa-card" style="padding:16px;">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <button class="btn-cancel" data-kind="">All</button>
+        <button class="btn-cancel" data-kind="action">Panel actions</button>
+        <button class="btn-cancel" data-kind="login">Logins</button>
+      </div>
+      <div style="overflow:auto;"><table class="sa-table" style="width:100%;font-size:0.82rem;">
+        <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th><th>IP</th></tr></thead>
+        <tbody id="auditBody"><tr><td colspan="5">Loading…</td></tr></tbody>
+      </table></div>
+      <div style="margin-top:10px;display:flex;gap:8px;">
+        <button class="btn-cancel" id="auditPrev">‹ Newer</button>
+        <span id="auditPage" style="align-self:center;font-size:0.82rem;"></span>
+        <button class="btn-cancel" id="auditNext">Older ›</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/api.js"></script>
+  <script src="../js/sa-security.js"></script>
+</body>
+</html>

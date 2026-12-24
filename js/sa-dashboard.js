@@ -47,6 +47,47 @@ const loadDashboard = async () => {
 
   /* Recent schools table */
   renderRecentSchools(recentSchools || []);
+
+  renderAttention(result.data.attention);
+  renderMonths('revenueBox', result.data.revenueByMonth, r => 'KES ' + Number(r.total || 0).toLocaleString());
+  renderMonths('growthBox', result.data.newSchoolsByMonth, r => String(r.n));
+  loadPayments();
+};
+
+const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+const renderMonths = (id, rows, fmt) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = (rows && rows.length)
+    ? rows.map(r => `<div>${MONTHS[(r._id.m || 1) - 1]} ${escapeHtml(String(r._id.y))}: <strong>${escapeHtml(fmt(r))}</strong></div>`).join('')
+    : '<div style="color:var(--text-soft);">Nothing yet</div>';
+};
+
+const renderAttention = (a) => {
+  const el = document.getElementById('attentionBox');
+  if (!el || !a) return;
+  const fmt = d => d ? new Date(d).toLocaleDateString('en-KE', { day:'numeric', month:'short' }) : '—';
+  const group = (title, list, extra) => list && list.length
+    ? `<div style="margin-bottom:10px;"><strong>${title} (${list.length})</strong>` +
+      list.map(x => `<div>• ${escapeHtml(x.schoolName || '')} <span style="color:var(--text-soft);">${escapeHtml(extra(x))}</span></div>`).join('') + '</div>'
+    : '';
+  const html =
+    group('Expiring within 7 days', a.expiringIn7Days, x => fmt(x.subscription && x.subscription.expiryDate)) +
+    group('Expired but still open', a.expiredButOpen, x => fmt(x.subscription && x.subscription.expiryDate)) +
+    group('Locked', a.locked, x => x.lockedReason || '') +
+    group('No login for 30 days', a.inactive30Days, x => x.lastLogin ? 'last ' + fmt(x.lastLogin) : 'never logged in');
+  el.innerHTML = html || '<span style="color:var(--text-soft);">All good — nothing needs attention.</span>';
+};
+
+const loadPayments = async () => {
+  const el = document.getElementById('paymentsBox');
+  const r = await API.get('/superadmin/payments');
+  if (!el) return;
+  const list = (r.ok && r.data.payments) || [];
+  el.innerHTML = list.length
+    ? list.slice(0, 8).map(p => `<div>${escapeHtml(p.school && p.school.schoolName || '')}: KES ${Number(p.amount || 0).toLocaleString()} ${p.reference ? '· ' + escapeHtml(p.reference) : ''}</div>`).join('')
+    : '<div style="color:var(--text-soft);">No payments recorded yet</div>';
 };
 
 const renderRecentSchools = (schools) => {

@@ -62,6 +62,8 @@ const renderStats = () => {
 /* ══════════════════════════════════════════════════════════
    RENDER TABLE
 ══════════════════════════════════════════════════════════ */
+const selected = new Set();
+
 const renderTable = () => {
   const tbody = document.getElementById('schoolsTableBody');
   if (!tbody) return;
@@ -115,14 +117,14 @@ const renderTable = () => {
 
     return `
       <tr>
-        <td>${i + 1}</td>
+        <td><input type="checkbox" class="selRow" data-id="${escapeHtml(s._id)}" ${selected.has(s._id) ? 'checked' : ''}/> ${i + 1}</td>
         <td>
           <div>
             <p style="font-weight:600;color:var(--text-dark);">${escapeHtml(s.schoolName)}</p>
-            <p style="font-size:0.78rem;color:var(--text-soft);">${s.schoolAddress || '—'}</p>
+            <p style="font-size:0.78rem;color:var(--text-soft);">${escapeHtml(s.schoolAddress || '—')}</p>
           </div>
         </td>
-        <td style="font-size:0.84rem;">${s.adminEmail || '—'}</td>
+        <td style="font-size:0.84rem;">${escapeHtml(s.adminEmail || '—')}</td>
         <td>
           <span style="display:inline-block;padding:3px 10px;border-radius:999px;
             font-size:0.72rem;font-weight:700;
@@ -155,6 +157,16 @@ const renderTable = () => {
                   <i class="fas fa-lock-open"></i>
                 </button>`
             }
+            <button onclick="exportSchool('${s._id}')" title="Download backup"
+              style="padding:5px 10px;border-radius:6px;border:1px solid var(--border-input);
+              background:white;cursor:pointer;font-size:0.75rem;color:var(--text-mid);">
+              <i class="fas fa-download"></i>
+            </button>
+            <button onclick="openAccountsModal('${s._id}')" title="Accounts"
+              style="padding:5px 10px;border-radius:6px;border:1px solid rgba(142,68,173,0.3);
+              background:rgba(142,68,173,0.08);cursor:pointer;font-size:0.75rem;color:#8e44ad;">
+              <i class="fas fa-users"></i>
+            </button>
             <button onclick="openExtendModal('${s._id}')"
               style="padding:5px 10px;border-radius:6px;border:1px solid rgba(46,134,193,0.3);
               background:rgba(46,134,193,0.08);cursor:pointer;font-size:0.75rem;color:#2e86c1;">
@@ -341,7 +353,9 @@ const confirmExtend = async () => {
   const btn = document.getElementById('confirmExtendBtn');
   if (btn) btn.disabled = true;
 
-  const result = await API.patch(`/superadmin/schools/${state.extendId}/extend`, { months, plan });
+  const amount    = Number(document.getElementById('extendAmount')?.value || 0);
+  const reference = (document.getElementById('extendRef')?.value || '').trim();
+  const result = await API.patch(`/superadmin/schools/${state.extendId}/extend`, { months, plan, amount, reference });
 
   if (btn) btn.disabled = false;
 
@@ -396,6 +410,75 @@ document.getElementById('confirmExtendBtn')?.addEventListener('click', confirmEx
 document.getElementById('schoolSearch')?.addEventListener('input', () => renderTable());
 document.getElementById('schoolStatusFilter')?.addEventListener('change', () => renderTable());
 
+
+/* ══════════════════════════════════════════════════════════
+   ACCOUNTS (all users of a school) + one-time new password
+══════════════════════════════════════════════════════════ */
+async function openAccountsModal(schoolId) {
+  const school = state.schools.find(x => x._id === schoolId);
+  document.getElementById('accountsTitle').textContent = 'Accounts' + (school ? ' — ' + school.name : '');
+  const box = document.getElementById('accountsList');
+  box.textContent = 'Loading…';
+  openModal('accountsModalOverlay');
+  try {
+    const res = await API.get('/superadmin/schools/' + schoolId + '/accounts');
+    if (!res.ok) { box.textContent = 'Could not load accounts: ' + ((res.data && res.data.message) || 'error'); return; }
+    const list = (res.data && res.data.accounts) || [];
+    if (!list.length) { box.textContent = 'No accounts yet.'; return; }
+    box.innerHTML = list.map(a => `
+      <div style="border:1px solid var(--border-input);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(a.fullName || '')}</strong>
+            <span style="font-size:0.75rem;color:var(--text-soft);"> · ${escapeHtml(a.role || '')}${a.isActive === false ? ' · disabled' : ''}</span>
+            <div style="font-size:0.82rem;">${escapeHtml(a.email || '')}${a.phone ? ' · ' + escapeHtml(a.phone) : ''}</div>
+            <div style="font-size:0.75rem;color:var(--text-soft);">
+              Last login: ${a.lastLogin ? escapeHtml(new Date(a.lastLogin).toLocaleString()) : 'never'}
+              · ${a.signedIn ? 'signed in on a device' : 'not signed in'}
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn-cancel" data-signout="${escapeHtml(a._id)}">Sign out device</button>
+            <button class="btn-cancel" data-reset="${escapeHtml(a._id)}">Set new password</button></div>
+        </div>
+        <div id="pw-${escapeHtml(a._id)}"></div>
+      </div>`).join('');
+    box.querySelectorAll('[data-signout]').forEach(b => b.addEventListener('click', async () => {
+      if (!confirm('Sign this account out of its device now?')) return;
+      const r = await API.post('/superadmin/users/' + b.dataset.signout + '/signout', {});
+      showToast(r.ok ? 'Signed out.' : ((r.data && r.data.message) || 'Failed'), r.ok ? 'success' : 'error');
+    }));
+    box.querySelectorAll('[data-reset]').forEach(b => b.addEventListener('click', () => resetAccountPassword(b.dataset.reset, b)));
+  } catch (e) {
+    box.textContent = 'Could not load accounts: ' + (e.message || 'error');
+  }
+}
+
+async function resetAccountPassword(userId, btn) {
+  if (!confirm('Set a new password for this account? The old one stops working and the user is signed out.')) return;
+  btn.disabled = true;
+  try {
+    const res = await API.post('/superadmin/users/' + userId + '/reset-password', {});
+    if (!res.ok || !res.data || !res.data.newPassword) {
+      showToast((res.data && res.data.message) || 'Could not reset password', 'error');
+      return;
+    }
+    const d = res.data;
+    const slot = document.getElementById('pw-' + userId);
+    slot.innerHTML = `<div style="margin-top:8px;padding:8px;background:#f0faf4;border-radius:8px;font-size:0.85rem;">
+      New password (shown once): <input readonly class="input" style="max-width:200px;display:inline-block;" value="${escapeHtml(d.newPassword || '')}"/>
+      <button class="btn-cancel" type="button">Copy</button></div>`;
+    slot.querySelector('button').addEventListener('click', () =>
+      navigator.clipboard.writeText(d.newPassword || '').then(() => showToast('Copied', 'success')).catch(() => {}));
+  } catch (e) {
+    showToast(e.message || 'Could not reset password', 'error');
+  } finally { btn.disabled = false; }
+}
+
+document.getElementById('closeAccounts')?.addEventListener('click', () => closeModal('accountsModalOverlay'));
+document.getElementById('closeAccountsBtn')?.addEventListener('click', () => closeModal('accountsModalOverlay'));
+window.openAccountsModal = openAccountsModal;
+
 window.openEditModal   = openEditModal;
 window.openLockModal   = openLockModal;
 window.openExtendModal = openExtendModal;
@@ -404,3 +487,69 @@ window.openExtendModal = openExtendModal;
    INIT
 ══════════════════════════════════════════════════════════ */
 loadSchools();
+
+/* ══════════════════════════════════════════════════════════
+   BULK ACTIONS + BACKUP DOWNLOAD
+══════════════════════════════════════════════════════════ */
+function updateBulkBar() {
+  const bar = document.getElementById('bulkBar');
+  if (!bar) return;
+  bar.style.display = selected.size ? 'flex' : 'none';
+  document.getElementById('bulkCount').textContent = selected.size + ' selected';
+}
+
+document.getElementById('schoolsTableBody')?.addEventListener('change', (e) => {
+  const cb = e.target.closest && e.target.closest('.selRow');
+  if (!cb) return;
+  cb.checked ? selected.add(cb.dataset.id) : selected.delete(cb.dataset.id);
+  updateBulkBar();
+});
+
+document.getElementById('selAll')?.addEventListener('change', (e) => {
+  document.querySelectorAll('.selRow').forEach(cb => {
+    cb.checked = e.target.checked;
+    e.target.checked ? selected.add(cb.dataset.id) : selected.delete(cb.dataset.id);
+  });
+  updateBulkBar();
+});
+
+async function runBulk(action, extra, question) {
+  if (!selected.size) return;
+  if (!confirm(question.replace('{n}', selected.size))) return;
+  const r = await API.post('/superadmin/schools/bulk', { ids: Array.from(selected), action, ...extra });
+  if (!r.ok) { showToast((r.data && r.data.message) || 'Failed.', 'error'); return; }
+  showToast(r.data.message || 'Done.', 'success');
+  selected.clear(); updateBulkBar();
+  const all = document.getElementById('selAll'); if (all) all.checked = false;
+  loadSchools();
+}
+document.getElementById('bulkLock')?.addEventListener('click', () => {
+  const reason = prompt('Reason for locking (shown to the schools):', 'Subscription unpaid');
+  if (reason === null) return;
+  runBulk('lock', { reason }, 'Lock {n} school(s)?');
+});
+document.getElementById('bulkUnlock')?.addEventListener('click', () => runBulk('unlock', {}, 'Unlock {n} school(s)?'));
+document.getElementById('bulkExtend')?.addEventListener('click', () =>
+  runBulk('extend', { months: Number(document.getElementById('bulkMonths').value) }, 'Extend {n} school(s)?'));
+
+async function exportSchool(id) {
+  try {
+    showToast('Preparing backup… this can take a moment for big schools.', 'info');
+    const res = await fetch(API_BASE_URL + '/superadmin/schools/' + id + '/export', {
+      headers: { Authorization: 'Bearer ' + Auth.getToken() },
+    });
+    if (!res.ok) throw new Error('Server said ' + res.status);
+    const blob = await res.blob();
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m = /filename="([^"]+)"/.exec(cd);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = m ? m[1] : 'school-backup.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    showToast('Backup downloaded.', 'success');
+  } catch (e) {
+    showToast('Backup failed: ' + (e.message || 'error'), 'error');
+  }
+}
+window.exportSchool = exportSchool;
