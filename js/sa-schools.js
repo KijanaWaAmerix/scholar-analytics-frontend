@@ -155,6 +155,11 @@ const renderTable = () => {
                   <i class="fas fa-lock-open"></i>
                 </button>`
             }
+            <button onclick="openAccountsModal('${s._id}')" title="Accounts"
+              style="padding:5px 10px;border-radius:6px;border:1px solid rgba(142,68,173,0.3);
+              background:rgba(142,68,173,0.08);cursor:pointer;font-size:0.75rem;color:#8e44ad;">
+              <i class="fas fa-users"></i>
+            </button>
             <button onclick="openExtendModal('${s._id}')"
               style="padding:5px 10px;border-radius:6px;border:1px solid rgba(46,134,193,0.3);
               background:rgba(46,134,193,0.08);cursor:pointer;font-size:0.75rem;color:#2e86c1;">
@@ -395,6 +400,63 @@ document.getElementById('confirmExtendBtn')?.addEventListener('click', confirmEx
 
 document.getElementById('schoolSearch')?.addEventListener('input', () => renderTable());
 document.getElementById('schoolStatusFilter')?.addEventListener('change', () => renderTable());
+
+
+/* ══════════════════════════════════════════════════════════
+   ACCOUNTS (all users of a school) + one-time new password
+══════════════════════════════════════════════════════════ */
+async function openAccountsModal(schoolId) {
+  const school = state.schools.find(x => x._id === schoolId);
+  document.getElementById('accountsTitle').textContent = 'Accounts' + (school ? ' — ' + school.name : '');
+  const box = document.getElementById('accountsList');
+  box.textContent = 'Loading…';
+  openModal('accountsModalOverlay');
+  try {
+    const res = await API.get('/superadmin/schools/' + schoolId + '/accounts');
+    const list = (res.data && res.data.accounts) || res.accounts || [];
+    if (!list.length) { box.textContent = 'No accounts yet.'; return; }
+    box.innerHTML = list.map(a => `
+      <div style="border:1px solid var(--border-input);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <div>
+            <strong>${escapeHtml(a.fullName || '')}</strong>
+            <span style="font-size:0.75rem;color:var(--text-soft);"> · ${escapeHtml(a.role || '')}${a.isActive === false ? ' · disabled' : ''}</span>
+            <div style="font-size:0.82rem;">${escapeHtml(a.email || '')}${a.phone ? ' · ' + escapeHtml(a.phone) : ''}</div>
+            <div style="font-size:0.75rem;color:var(--text-soft);">
+              Last login: ${a.lastLogin ? escapeHtml(new Date(a.lastLogin).toLocaleString()) : 'never'}
+              · ${a.signedIn ? 'signed in on a device' : 'not signed in'}
+            </div>
+          </div>
+          <div><button class="btn-cancel" data-reset="${escapeHtml(a._id)}">Set new password</button></div>
+        </div>
+        <div id="pw-${escapeHtml(a._id)}"></div>
+      </div>`).join('');
+    box.querySelectorAll('[data-reset]').forEach(b => b.addEventListener('click', () => resetAccountPassword(b.dataset.reset, b)));
+  } catch (e) {
+    box.textContent = 'Could not load accounts: ' + (e.message || 'error');
+  }
+}
+
+async function resetAccountPassword(userId, btn) {
+  if (!confirm('Set a new password for this account? The old one stops working and the user is signed out.')) return;
+  btn.disabled = true;
+  try {
+    const res = await API.post('/superadmin/users/' + userId + '/reset-password', {});
+    const d = res.data || res;
+    const slot = document.getElementById('pw-' + userId);
+    slot.innerHTML = `<div style="margin-top:8px;padding:8px;background:#f0faf4;border-radius:8px;font-size:0.85rem;">
+      New password (shown once): <input readonly class="input" style="max-width:200px;display:inline-block;" value="${escapeHtml(d.newPassword || '')}"/>
+      <button class="btn-cancel" type="button">Copy</button></div>`;
+    slot.querySelector('button').addEventListener('click', () =>
+      navigator.clipboard.writeText(d.newPassword || '').then(() => showToast('Copied', 'success')).catch(() => {}));
+  } catch (e) {
+    showToast(e.message || 'Could not reset password', 'error');
+  } finally { btn.disabled = false; }
+}
+
+document.getElementById('closeAccounts')?.addEventListener('click', () => closeModal('accountsModalOverlay'));
+document.getElementById('closeAccountsBtn')?.addEventListener('click', () => closeModal('accountsModalOverlay'));
+window.openAccountsModal = openAccountsModal;
 
 window.openEditModal   = openEditModal;
 window.openLockModal   = openLockModal;

@@ -277,6 +277,13 @@ const apiFetchInner = async (endpoint, options = {}) => {
       data = { success: false, message: 'Invalid server response' };
     }
 
+    /* Signed in on another device */
+    if (response.status === 401 && data.errorCode === 'SESSION_REPLACED') {
+      try { Auth.clearSession(); } catch (e) {}
+      window.location.href = (location.pathname.indexOf('/pages/') !== -1 ? '../pages/' : 'pages/') + 'login.html?reason=SESSION_REPLACED';
+      throw new Error(data.message || 'Signed in on another device');
+    }
+
     /* School locked */
     if (
       data.errorCode === 'SCHOOL_LOCKED' ||

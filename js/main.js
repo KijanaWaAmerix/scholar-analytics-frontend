@@ -75,6 +75,10 @@ if (reason === 'SESSION_EXPIRED') {
   showLoginError('Your session has expired. Please log in again.');
 }
 
+if (reason === 'SESSION_REPLACED') {
+  showLoginError('You were signed out because this account signed in on another device.');
+}
+
 if (reason === 'SCHOOL_LOCKED' || reason === 'SUBSCRIPTION_EXPIRED') {
   if (suspensionScreen) {
     suspensionScreen.classList.add('visible');

@@ -249,6 +249,25 @@
     </div>
   </div>
 
+  <!-- ACCOUNTS MODAL -->
+  <div class="modal-overlay" id="accountsModalOverlay">
+    <div class="modal" style="max-width:720px;width:95%;">
+      <div class="modal-header">
+        <div>
+          <h3 class="modal-title" id="accountsTitle">Accounts</h3>
+          <p class="modal-subtitle">Passwords are stored scrambled and cannot be read. Use "Set new password" to get a fresh one.</p>
+        </div>
+        <button class="modal-close" id="closeAccounts"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body" style="max-height:65vh;overflow:auto;">
+        <div id="accountsList">Loading…</div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-primary" id="closeAccountsBtn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- LOCK MODAL -->
   <div class="modal-overlay" id="lockModalOverlay">
     <div class="modal modal-sm">
