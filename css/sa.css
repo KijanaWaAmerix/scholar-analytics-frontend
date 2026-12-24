@@ -602,3 +602,24 @@
 @media (max-width: 480px) {
   .sa-kpi-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Phone-friendly SuperAdmin ─────────────────────────── */
+.sa-nav { overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.sa-nav::-webkit-scrollbar { display: none; }
+.sa-nav-item { flex: 0 0 auto; }
+.sa-table th[data-sort] { cursor: pointer; user-select: none; white-space: nowrap; }
+.sa-table th[data-sort]::after { content: ' \2195'; opacity: .35; font-size: .8em; }
+.sa-table th[data-sort].asc::after  { content: ' \25B2'; opacity: .9; }
+.sa-table th[data-sort].desc::after { content: ' \25BC'; opacity: .9; }
+
+@media (max-width: 768px) {
+  .sa-topbar { padding: 0 12px; }
+  .sa-nav { padding: 0 8px; }
+  .sa-nav-item { padding: 12px 12px; font-size: 0.85rem; }
+  .sa-page-header { flex-wrap: wrap; gap: 10px; }
+  .sa-table { min-width: 640px; }
+  .sa-table-wrapper, .sa-card { max-width: 100%; }
+  .sa-table th, .sa-table td { padding: 8px 10px; }
+  .modal { width: 96% !important; max-width: 96% !important; }
+  #bulkBar { gap: 6px; }
+}
