@@ -14,7 +14,9 @@ let kind = '', page = 1, pages = 1;
 async function loadAudit() {
   const body = document.getElementById('auditBody');
   try {
-    const res = await API.get('/superadmin/audit?page=' + page + (kind ? '&kind=' + kind : ''));
+    const r = await API.get('/superadmin/audit?page=' + page + (kind ? '&kind=' + kind : ''));
+    if (!r.ok) throw new Error((r.data && r.data.message) || 'error');
+    const res = r.data;
     pages = res.pages || 1;
     const rows = res.logs || [];
     body.innerHTML = rows.length ? rows.map(l => `<tr>
@@ -47,7 +49,8 @@ document.getElementById('saveCreds').addEventListener('click', async () => {
   if (!body.currentPassword) { msg.textContent = 'Enter your current password.'; return; }
   if (!e && !p) { msg.textContent = 'Enter a new email or a new password.'; return; }
   try {
-    await API.put('/superadmin/me', body);
+    const r = await API.put('/superadmin/me', body);
+    if (!r.ok) { msg.textContent = (r.data && r.data.message) || 'Could not save.'; return; }
     msg.style.color = '#1e7e34';
     msg.textContent = 'Saved. Signing you out — log in with the new details.';
     setTimeout(() => { Auth.clearSession(); window.location.href = 'sa-login.html'; }, 1500);

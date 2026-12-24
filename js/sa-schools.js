@@ -346,7 +346,9 @@ const confirmExtend = async () => {
   const btn = document.getElementById('confirmExtendBtn');
   if (btn) btn.disabled = true;
 
-  const result = await API.patch(`/superadmin/schools/${state.extendId}/extend`, { months, plan });
+  const amount    = Number(document.getElementById('extendAmount')?.value || 0);
+  const reference = (document.getElementById('extendRef')?.value || '').trim();
+  const result = await API.patch(`/superadmin/schools/${state.extendId}/extend`, { months, plan, amount, reference });
 
   if (btn) btn.disabled = false;
 
@@ -413,7 +415,8 @@ async function openAccountsModal(schoolId) {
   openModal('accountsModalOverlay');
   try {
     const res = await API.get('/superadmin/schools/' + schoolId + '/accounts');
-    const list = (res.data && res.data.accounts) || res.accounts || [];
+    if (!res.ok) { box.textContent = 'Could not load accounts: ' + ((res.data && res.data.message) || 'error'); return; }
+    const list = (res.data && res.data.accounts) || [];
     if (!list.length) { box.textContent = 'No accounts yet.'; return; }
     box.innerHTML = list.map(a => `
       <div style="border:1px solid var(--border-input);border-radius:10px;padding:10px 12px;margin-bottom:10px;">
@@ -442,7 +445,11 @@ async function resetAccountPassword(userId, btn) {
   btn.disabled = true;
   try {
     const res = await API.post('/superadmin/users/' + userId + '/reset-password', {});
-    const d = res.data || res;
+    if (!res.ok || !res.data || !res.data.newPassword) {
+      showToast((res.data && res.data.message) || 'Could not reset password', 'error');
+      return;
+    }
+    const d = res.data;
     const slot = document.getElementById('pw-' + userId);
     slot.innerHTML = `<div style="margin-top:8px;padding:8px;background:#f0faf4;border-radius:8px;font-size:0.85rem;">
       New password (shown once): <input readonly class="input" style="max-width:200px;display:inline-block;" value="${escapeHtml(d.newPassword || '')}"/>
