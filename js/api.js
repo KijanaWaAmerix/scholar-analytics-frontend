@@ -100,6 +100,8 @@ const Auth = {
     localStorage.removeItem('sa_token');
     localStorage.removeItem('sa_user');
     localStorage.removeItem('sa_school');
+    localStorage.removeItem('sa_viewing');
+    localStorage.removeItem('sa_backup');
   },
 
   isLoggedIn: () =>
@@ -775,6 +777,31 @@ window.addEventListener('appinstalled', () => {
     try {
       if (!Auth.getToken()) return;
       const u = Auth.getUser();
+
+      /* SuperAdmin is looking at a school (read-only): show a bar with a way back */
+      const viewing = localStorage.getItem('sa_viewing');
+      if (viewing && u && u.role !== 'superadmin') {
+        const bar = document.createElement('div');
+        bar.style.cssText = 'position:sticky;top:0;z-index:99997;background:#6c3483;color:#fff;font:14px/1.4 sans-serif;padding:8px 12px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap';
+        const t = document.createElement('span');
+        t.textContent = 'Read-only view of ' + viewing + '. Nothing you do here can change their data.';
+        const b = document.createElement('button');
+        b.textContent = 'Exit view';
+        b.style.cssText = 'background:#fff;color:#6c3483;border:0;border-radius:6px;padding:4px 12px;cursor:pointer;font-weight:600';
+        b.onclick = () => {
+          try {
+            const bk = JSON.parse(localStorage.getItem('sa_backup') || 'null');
+            Object.keys(localStorage).filter(k => k.startsWith('sa_cache:')).forEach(k => localStorage.removeItem(k));
+            ['sa_school', 'sa_viewing', 'sa_backup'].forEach(k => localStorage.removeItem(k));
+            if (bk && bk.token) { localStorage.setItem('sa_token', bk.token); localStorage.setItem('sa_user', JSON.stringify(bk.user)); }
+          } catch (e) { /* ignore */ }
+          window.location.href = (location.pathname.indexOf('/pages/') !== -1 ? '' : 'pages/') + 'sa-schools.html';
+        };
+        bar.appendChild(t); bar.appendChild(b);
+        document.body.insertBefore(bar, document.body.firstChild);
+        return;   /* no banners / Help button while viewing */
+      }
+
       if (!u || u.role === 'superadmin') return;
       if (/login|setup|reset|forgot|diag/.test(location.pathname)) return;
       const s = document.createElement('script');
