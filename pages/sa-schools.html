@@ -82,13 +82,24 @@
       </select>
     </div>
 
+    <!-- Bulk actions (appear when schools are ticked) -->
+    <div id="bulkBar" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;padding:10px;border-radius:10px;background:rgba(142,68,173,0.10);">
+      <strong id="bulkCount">0 selected</strong>
+      <button class="btn-cancel" id="bulkLock">Lock</button>
+      <button class="btn-cancel" id="bulkUnlock">Unlock</button>
+      <select id="bulkMonths" class="input" style="width:auto;">
+        <option value="1">1 month</option><option value="3">3 months</option><option value="6">6 months</option><option value="12" selected>12 months</option>
+      </select>
+      <button class="btn-cancel" id="bulkExtend">Extend</button>
+    </div>
+
     <!-- Schools table -->
     <div class="sa-card">
       <div class="sa-table-wrapper">
         <table class="sa-table" id="schoolsTable">
           <thead>
             <tr>
-              <th>#</th>
+              <th><input type="checkbox" id="selAll" aria-label="Select all"/> #</th>
               <th>School Name</th>
               <th>Admin Email</th>
               <th>Status</th>

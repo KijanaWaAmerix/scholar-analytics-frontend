@@ -62,6 +62,8 @@ const renderStats = () => {
 /* ══════════════════════════════════════════════════════════
    RENDER TABLE
 ══════════════════════════════════════════════════════════ */
+const selected = new Set();
+
 const renderTable = () => {
   const tbody = document.getElementById('schoolsTableBody');
   if (!tbody) return;
@@ -115,14 +117,14 @@ const renderTable = () => {
 
     return `
       <tr>
-        <td>${i + 1}</td>
+        <td><input type="checkbox" class="selRow" data-id="${escapeHtml(s._id)}" ${selected.has(s._id) ? 'checked' : ''}/> ${i + 1}</td>
         <td>
           <div>
             <p style="font-weight:600;color:var(--text-dark);">${escapeHtml(s.schoolName)}</p>
-            <p style="font-size:0.78rem;color:var(--text-soft);">${s.schoolAddress || '—'}</p>
+            <p style="font-size:0.78rem;color:var(--text-soft);">${escapeHtml(s.schoolAddress || '—')}</p>
           </div>
         </td>
-        <td style="font-size:0.84rem;">${s.adminEmail || '—'}</td>
+        <td style="font-size:0.84rem;">${escapeHtml(s.adminEmail || '—')}</td>
         <td>
           <span style="display:inline-block;padding:3px 10px;border-radius:999px;
             font-size:0.72rem;font-weight:700;
@@ -155,6 +157,11 @@ const renderTable = () => {
                   <i class="fas fa-lock-open"></i>
                 </button>`
             }
+            <button onclick="exportSchool('${s._id}')" title="Download backup"
+              style="padding:5px 10px;border-radius:6px;border:1px solid var(--border-input);
+              background:white;cursor:pointer;font-size:0.75rem;color:var(--text-mid);">
+              <i class="fas fa-download"></i>
+            </button>
             <button onclick="openAccountsModal('${s._id}')" title="Accounts"
               style="padding:5px 10px;border-radius:6px;border:1px solid rgba(142,68,173,0.3);
               background:rgba(142,68,173,0.08);cursor:pointer;font-size:0.75rem;color:#8e44ad;">
@@ -480,3 +487,69 @@ window.openExtendModal = openExtendModal;
    INIT
 ══════════════════════════════════════════════════════════ */
 loadSchools();
+
+/* ══════════════════════════════════════════════════════════
+   BULK ACTIONS + BACKUP DOWNLOAD
+══════════════════════════════════════════════════════════ */
+function updateBulkBar() {
+  const bar = document.getElementById('bulkBar');
+  if (!bar) return;
+  bar.style.display = selected.size ? 'flex' : 'none';
+  document.getElementById('bulkCount').textContent = selected.size + ' selected';
+}
+
+document.getElementById('schoolsTableBody')?.addEventListener('change', (e) => {
+  const cb = e.target.closest && e.target.closest('.selRow');
+  if (!cb) return;
+  cb.checked ? selected.add(cb.dataset.id) : selected.delete(cb.dataset.id);
+  updateBulkBar();
+});
+
+document.getElementById('selAll')?.addEventListener('change', (e) => {
+  document.querySelectorAll('.selRow').forEach(cb => {
+    cb.checked = e.target.checked;
+    e.target.checked ? selected.add(cb.dataset.id) : selected.delete(cb.dataset.id);
+  });
+  updateBulkBar();
+});
+
+async function runBulk(action, extra, question) {
+  if (!selected.size) return;
+  if (!confirm(question.replace('{n}', selected.size))) return;
+  const r = await API.post('/superadmin/schools/bulk', { ids: Array.from(selected), action, ...extra });
+  if (!r.ok) { showToast((r.data && r.data.message) || 'Failed.', 'error'); return; }
+  showToast(r.data.message || 'Done.', 'success');
+  selected.clear(); updateBulkBar();
+  const all = document.getElementById('selAll'); if (all) all.checked = false;
+  loadSchools();
+}
+document.getElementById('bulkLock')?.addEventListener('click', () => {
+  const reason = prompt('Reason for locking (shown to the schools):', 'Subscription unpaid');
+  if (reason === null) return;
+  runBulk('lock', { reason }, 'Lock {n} school(s)?');
+});
+document.getElementById('bulkUnlock')?.addEventListener('click', () => runBulk('unlock', {}, 'Unlock {n} school(s)?'));
+document.getElementById('bulkExtend')?.addEventListener('click', () =>
+  runBulk('extend', { months: Number(document.getElementById('bulkMonths').value) }, 'Extend {n} school(s)?'));
+
+async function exportSchool(id) {
+  try {
+    showToast('Preparing backup… this can take a moment for big schools.', 'info');
+    const res = await fetch(API_BASE_URL + '/superadmin/schools/' + id + '/export', {
+      headers: { Authorization: 'Bearer ' + Auth.getToken() },
+    });
+    if (!res.ok) throw new Error('Server said ' + res.status);
+    const blob = await res.blob();
+    const cd = res.headers.get('Content-Disposition') || '';
+    const m = /filename="([^"]+)"/.exec(cd);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = m ? m[1] : 'school-backup.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    showToast('Backup downloaded.', 'success');
+  } catch (e) {
+    showToast('Backup failed: ' + (e.message || 'error'), 'error');
+  }
+}
+window.exportSchool = exportSchool;
