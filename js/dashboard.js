@@ -121,14 +121,13 @@ const initKPIs = (stats, trend) => {
   if (spark && pts.length >= 2) {
     spark.parentElement.style.height = '36px';
     makeChart('spark', spark, {
-      type: 'line',
+      type: 'bar',
       data: { labels: pts.map((_, i) => i),
-        datasets: [{ data: pts.map(p => p.avg), borderColor: '#27ae60', backgroundColor: '#27ae6022', fill: true }] },
+        datasets: [{ data: pts.map(p => p.avg), backgroundColor: '#27ae60', borderRadius: 2 }] },
       options: {
         responsive: true, maintainAspectRatio: false,
         plugins: { legend: { display: false }, tooltip: { enabled: false } },
         scales: { x: { display: false }, y: { display: false } },
-        elements: { point: { radius: 0 }, line: { tension: 0.4, borderWidth: 2 } },
       },
     });
   } else hide(spark?.parentElement);
@@ -137,39 +136,32 @@ const initKPIs = (stats, trend) => {
 /* ══════════════════════════════════════════════════════════
    TREND   → GET /analytics/trend[?classId=]   { trend:[{label,avg}] }
 ══════════════════════════════════════════════════════════ */
-const initTrendChart = (trend) => {
-  const canvas = $('performanceTrendChart');
+const drawTrend = (key, canvasId, trend, band, emptyText) => {
+  const canvas = $(canvasId);
   if (!canvas) return;
-  hide(document.querySelector('.dash-chart-legend'));   // trend has no per-term split
-
   if (!trend.length) {
-    killChart('trend');
+    killChart(key);
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.font = '13px DM Sans, sans-serif'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
-    ctx.fillText('No exam results yet', canvas.width / 2, canvas.height / 2);
+    ctx.fillText(emptyText, canvas.width / 2, canvas.height / 2);
     return;
   }
-  makeChart('trend', canvas, {
-    type: 'line',
-    data: {
-      labels: trend.map(t => t.label),
-      datasets: [{ label: 'Average Score', data: trend.map(t => t.avg),
-        borderColor: '#1a5276', backgroundColor: 'rgba(26,82,118,0.08)',
-        borderWidth: 2.5, pointRadius: 5, pointBackgroundColor: '#1a5276', fill: true, tension: 0.4 }],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      interaction: { mode: 'index', intersect: false },
-      plugins: { legend: { display: false },
-        tooltip: { backgroundColor: '#0a2540', callbacks: { label: c => ` Average: ${c.parsed.y}%` } } },
-      scales: {
-        x: { grid: { color: 'rgba(209,220,235,0.4)' }, ticks: { font: { size: 11 }, color: '#718096' } },
-        y: { min: 0, max: 100, grid: { color: 'rgba(209,220,235,0.4)' },
-          ticks: { font: { size: 11 }, color: '#718096', callback: v => v + '%' } },
-      },
-    },
-  });
+  makeChart(key, canvas, LevelCharts.config(trend.map(t => ({ label: t.label, avg: t.avg })), band,
+    { titles: trend.map(t => t.label) }));
+};
+
+/* Junior (Grades 7-9) and Primary (Grades 1-6) are drawn as separate bar charts. */
+const initTrendCharts = (parts) => {
+  hide(document.querySelector('.dash-chart-legend'));
+  const jBlock = $('trendJuniorBlock'), pBlock = $('trendPrimaryBlock');
+  const showJ = parts.junior !== null, showP = parts.primary !== null && parts.primary.length > 0;
+  if (jBlock) jBlock.style.display = showJ ? '' : 'none';
+  if (pBlock) pBlock.style.display = showP ? '' : 'none';
+  if (showJ) drawTrend('trend', 'performanceTrendChart', parts.junior, 'junior', 'No exam results yet');
+  else killChart('trend');
+  if (showP) drawTrend('trendPrimary', 'performanceTrendChartPrimary', parts.primary, 'primary', 'No exam results yet');
+  else killChart('trendPrimary');
 };
 
 /* ══════════════════════════════════════════════════════════
@@ -187,24 +179,11 @@ const loadSubjectChart = async (classId) => {
   const perf = data?.performance || [];
   if (!perf.length) { killChart('subject'); return; }
 
-  makeChart('subject', canvas, {
-    type: 'bar',
-    data: { labels: perf.map(s => s.code),
-      datasets: [{ label: 'Average Score', data: perf.map(s => s.avg),
-        backgroundColor: perf.map(s => barColour(s.avg)), borderRadius: 5, borderSkipped: false }] },
-    options: {
-      indexAxis: 'y', responsive: true, maintainAspectRatio: false,
-      plugins: { legend: { display: false },
-        tooltip: { backgroundColor: '#0a2540', callbacks: {
-          title: (c) => perf[c[0].dataIndex].subjectName,
-          label: (c) => ` Average: ${c.parsed.x}%` } } },
-      scales: {
-        x: { min: 0, max: 100, grid: { color: 'rgba(209,220,235,0.4)' },
-          ticks: { font: { size: 11 }, color: '#718096', callback: v => v + '%' } },
-        y: { grid: { display: false }, ticks: { font: { size: 11 }, color: '#4a5568' } },
-      },
-    },
-  });
+  const cls  = state.classes.find(c => c._id === classId);
+  const band = LevelCharts.bandOfGrade(cls ? cls.grade : 7);
+  makeChart('subject', canvas, LevelCharts.config(
+    perf.map(x => ({ label: x.code, avg: x.avg })), band,
+    { horizontal: true, titles: perf.map(x => x.subjectName) }));
 };
 
 /* ══════════════════════════════════════════════════════════
@@ -295,10 +274,27 @@ const fillClassFilters = () => {
 };
 
 const loadTrend = async (classId = 'all') => {
-  const data = await get(`/analytics/trend${classId !== 'all' ? `?classId=${classId}` : ''}`);
-  const trend = data?.trend || [];
-  initTrendChart(trend);
-  return trend;
+  let parts;
+  if (classId !== 'all') {
+    /* one class chosen: show it in its own band's chart */
+    const cls  = state.classes.find(c => c._id === classId);
+    const band = LevelCharts.bandOfGrade(cls ? cls.grade : 7);
+    const data = await get(`/analytics/trend?classId=${classId}`);
+    const trend = data?.trend || [];
+    parts = band === 'primary' ? { junior: null, primary: trend } : { junior: trend, primary: null };
+    if (band === 'primary') { parts.junior = null; }
+  } else {
+    const [j, p] = await Promise.all([get('/analytics/trend?level=junior'), get('/analytics/trend?level=primary')]);
+    if (j && j.level === undefined) {
+      /* older server without the split: show everything as one chart */
+      parts = { junior: j.trend || [], primary: null };
+    } else {
+      parts = { junior: j?.trend || [], primary: p?.trend || [] };
+    }
+  }
+  initTrendCharts(parts);
+  const main = (parts.junior && parts.junior.length >= (parts.primary || []).length) ? parts.junior : (parts.primary || []);
+  return main;
 };
 
 $('trendClassFilter')?.addEventListener('change', (e) => loadTrend(e.target.value));

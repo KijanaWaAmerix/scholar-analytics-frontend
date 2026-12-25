@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="../vendor/fa/css/all.min.css"/>
   <script src="../vendor/js/chart.umd.js"></script>
 
+  <style>.lvl-title{margin:0 0 6px;font-size:.82rem;font-weight:700;color:#475569;letter-spacing:.02em}</style>
 </head>
 
 <body class="dashboard-body">
@@ -227,7 +228,7 @@
             <div class="dash-card-header">
               <div>
                 <h3 class="dash-card-title">
-                  <i class="fas fa-chart-line"></i>
+                  <i class="fas fa-chart-column"></i>
                   Performance Trend
                 </h3>
                 <p class="dash-card-sub">School average across all exams this year</p>
@@ -239,23 +240,23 @@
               </div>
             </div>
             <div class="dash-card-body">
-              <div class="dash-chart-legend">
-                <span class="dash-legend-item">
-                  <span style="background:#1a5276;"></span> Term 1
-                </span>
-                <span class="dash-legend-item">
-                  <span style="background:#2ecc71;"></span> Term 2
-                </span>
-                <span class="dash-legend-item">
-                  <span style="background:#e67e22;"></span> Term 3
-                </span>
+              <div id="trendJuniorBlock">
+                <p class="lvl-title">Junior School (Grades 7–9)</p>
+                <div style="position:relative;height:250px;">
+                  <canvas id="performanceTrendChart" role="img"
+                    aria-label="Bar chart: junior school average performance level for each exam">
+                    Junior school performance by exam.
+                  </canvas>
+                </div>
               </div>
-              <div style="position:relative;height:260px;">
-                <canvas id="performanceTrendChart"
-                  role="img"
-                  aria-label="Line chart showing school average performance across Opener, Midterm and Endterm for Terms 1-3">
-                  Performance trend data across all terms.
-                </canvas>
+              <div id="trendPrimaryBlock" style="display:none;margin-top:18px;">
+                <p class="lvl-title">Primary School (Grades 1–6)</p>
+                <div style="position:relative;height:250px;">
+                  <canvas id="performanceTrendChartPrimary" role="img"
+                    aria-label="Bar chart: primary school average performance level for each exam">
+                    Primary school performance by exam.
+                  </canvas>
+                </div>
               </div>
             </div>
           </div>
@@ -278,7 +279,7 @@
               <div style="position:relative;height:240px;">
                 <canvas id="subjectPerfChart"
                   role="img"
-                  aria-label="Horizontal bar chart showing average scores per CBC learning area">
+                  aria-label="Bar chart showing the performance level reached in each CBC learning area">
                   Subject performance data by learning area.
                 </canvas>
               </div>
@@ -425,6 +426,7 @@
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <script src="../js/api.js"></script>
+<script src="../js/level-charts.js"></script>
 <script src="../js/dashboard.js"></script>
 </body>
 </html>
