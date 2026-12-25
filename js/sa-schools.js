@@ -63,6 +63,15 @@ const renderStats = () => {
    RENDER TABLE
 ══════════════════════════════════════════════════════════ */
 const selected = new Set();
+const sortState = { key: null, dir: 1 };
+
+document.querySelector('#schoolsTable thead')?.addEventListener('click', (e) => {
+  const th = e.target.closest && e.target.closest('th[data-sort]');
+  if (!th) return;
+  sortState.dir = (sortState.key === th.dataset.sort) ? -sortState.dir : 1;
+  sortState.key = th.dataset.sort;
+  renderTable();
+});
 
 const renderTable = () => {
   const tbody = document.getElementById('schoolsTableBody');
@@ -84,6 +93,26 @@ const renderTable = () => {
   if (status && status !== 'all') {
     schools = schools.filter(s => s.status === status);
   }
+
+  /* Sorting (click a column heading) */
+  if (sortState.key) {
+    const val = (s) => ({
+      name    : (s.schoolName || '').toLowerCase(),
+      status  : s.status || '',
+      plan    : s.subscription?.plan || '',
+      students: s.studentCount || 0,
+      expiry  : s.subscription?.expiryDate ? new Date(s.subscription.expiryDate).getTime() : Infinity,
+      days    : s.subscription?.expiryDate ? new Date(s.subscription.expiryDate).getTime() : Infinity,
+    })[sortState.key];
+    schools.sort((a, b) => {
+      const x = val(a), y = val(b);
+      return (x < y ? -1 : x > y ? 1 : 0) * sortState.dir;
+    });
+  }
+  document.querySelectorAll('#schoolsTable th[data-sort]').forEach(th => {
+    th.classList.toggle('asc',  th.dataset.sort === sortState.key && sortState.dir === 1);
+    th.classList.toggle('desc', th.dataset.sort === sortState.key && sortState.dir === -1);
+  });
 
   if (!schools.length) {
     tbody.innerHTML = `
@@ -157,6 +186,11 @@ const renderTable = () => {
                   <i class="fas fa-lock-open"></i>
                 </button>`
             }
+            <button onclick="viewAsSchool('${s._id}')" title="View as school (read-only)"
+              style="padding:5px 10px;border-radius:6px;border:1px solid var(--border-input);
+              background:white;cursor:pointer;font-size:0.75rem;color:var(--text-mid);">
+              <i class="fas fa-eye"></i>
+            </button>
             <button onclick="exportSchool('${s._id}')" title="Download backup"
               style="padding:5px 10px;border-radius:6px;border:1px solid var(--border-input);
               background:white;cursor:pointer;font-size:0.75rem;color:var(--text-mid);">
@@ -553,3 +587,22 @@ async function exportSchool(id) {
   }
 }
 window.exportSchool = exportSchool;
+
+
+/* ══════════════════════════════════════════════════════════
+   VIEW AS SCHOOL (read-only, 30 minutes)
+══════════════════════════════════════════════════════════ */
+async function viewAsSchool(id) {
+  const school = state.schools.find(x => x._id === id);
+  if (!confirm('Open a read-only view of ' + (school ? school.schoolName : 'this school') + '? This is written to the audit trail.')) return;
+  const r = await API.post('/superadmin/schools/' + id + '/view-as', {});
+  if (!r.ok) { showToast((r.data && r.data.message) || 'Could not open the view.', 'error'); return; }
+  try {
+    localStorage.setItem('sa_backup', JSON.stringify({ token: Auth.getToken(), user: Auth.getUser() }));
+    Object.keys(localStorage).filter(k => k.startsWith('sa_cache:')).forEach(k => localStorage.removeItem(k));
+    Auth.setSession(r.data.token, r.data.user);
+    localStorage.setItem('sa_viewing', (r.data.school && r.data.school.schoolName) || 'school');
+  } catch (e) { showToast('Could not switch view.', 'error'); return; }
+  window.location.href = 'dashboard.html';
+}
+window.viewAsSchool = viewAsSchool;
