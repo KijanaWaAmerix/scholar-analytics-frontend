@@ -144,7 +144,7 @@ const streamTag = (st) => multiStream()
    LOAD CLASSES / EXAMS / SUBJECTS
 ══════════════════════════════════════════════════════════ */
 const loadClasses = async () => {
-  const result = await API.get('/classes');
+  const result = await OfflineMarks.get('/classes');
   if (!result?.ok) return;
   state.classes = result.data.classes || [];
 
@@ -172,7 +172,7 @@ const loadExams = async () => {
 
   /* ── single class: exam options are exam ids ── */
   if (!isGradeValue(value)) {
-    const result = await API.get(`/exams?class=${value}&term=${term}`);
+    const result = await OfflineMarks.get(`/exams?class=${value}&term=${term}`);
     if (!result?.ok || !result.data.exams?.length) {
       el.selExam.innerHTML = '<option value="">No exams found for this term</option>';
       return;
@@ -185,7 +185,7 @@ const loadExams = async () => {
   }
 
   /* ── whole grade: one option per exam name (year|name) that exists in EVERY class ── */
-  const results = await Promise.all(targets.map(c => API.get(`/exams?class=${c._id}&term=${term}`)));
+  const results = await Promise.all(targets.map(c => OfflineMarks.get(`/exams?class=${c._id}&term=${term}`)));
 
   const map = {};
   results.forEach((r, i) => {
@@ -225,7 +225,7 @@ const loadSubjects = async () => {
   if (!targets.length) return;
 
   el.selSubject.innerHTML = '<option value="">Loading...</option>';
-  const results = await Promise.all(targets.map(c => API.get(`/subjects?class=${c._id}`)));
+  const results = await Promise.all(targets.map(c => OfflineMarks.get(`/subjects?class=${c._id}`)));
 
   /* Match subjects across streams by code */
   const byKey = {};
@@ -395,13 +395,20 @@ el.loadMarksBtn.addEventListener('click', async () => {
   el.tableBody.innerHTML = Skeleton.table(8, 8);
 
   const results = await Promise.all(usable.map(p =>
-    API.get(`/marks/sheet?classId=${p.cls._id}&examId=${p.examId}&subjectId=${subj.ids[p.cls._id]}`)));
+    OfflineMarks.get(`/marks/sheet?classId=${p.cls._id}&examId=${p.examId}&subjectId=${subj.ids[p.cls._id]}`)));
 
   const students = [];
   const marks    = {};
   const closed   = [];
   const failed   = [];
   let   examInfo = null;
+
+  let fromCache = false;
+  const queued = {};
+  await Promise.all(usable.map(async (p, i) => {
+    if (results[i]?.fromCache) fromCache = true;
+    if (results[i]?.ok) Object.assign(queued, await OfflineMarks.pendingFor(p.examId, subj.ids[p.cls._id]));
+  }));
 
   results.forEach((r, i) => {
     const p = usable[i];
@@ -414,6 +421,7 @@ el.loadMarksBtn.addEventListener('click', async () => {
     r.data.sheet.forEach(s => {
       students.push({ ...s, _classId: p.cls._id, _stream: streamLabel(p.cls) });
       marks[s._id] = s.mark ? (s.mark.absent ? 'A' : s.mark.score) : '';
+      if (queued[s._id] !== undefined) marks[s._id] = queued[s._id];   /* typed offline, not yet sent */
     });
   });
 
@@ -427,6 +435,7 @@ el.loadMarksBtn.addEventListener('click', async () => {
 
   state.students = students; state.marks = marks; state.focusedRow = -1;
   setUnsaved(false);
+  if (fromCache) showToast('No internet: showing the copy saved on this phone. Marks you type will be sent later.', 'warning');
 
   showSheet(selectedClassLabel(), subj.name, `${examInfo.name} (Term ${examInfo.term})`);
   renderTable();
@@ -611,7 +620,7 @@ const loadAllSubjects = async (plan) => {
   plan.forEach(p => subs.forEach(s => { if (s.ids[p.cls._id]) jobs.push({ p, s }); }));
 
   const results = await Promise.all(jobs.map(j =>
-    API.get(`/marks/sheet?classId=${j.p.cls._id}&examId=${j.p.examId}&subjectId=${j.s.ids[j.p.cls._id]}`)));
+    OfflineMarks.get(`/marks/sheet?classId=${j.p.cls._id}&examId=${j.p.examId}&subjectId=${j.s.ids[j.p.cls._id]}`)));
 
   const students = [];
   const marks    = {};
@@ -619,6 +628,13 @@ const loadAllSubjects = async (plan) => {
   const closed   = new Set();
   const failed   = [];
   let   examInfo = null;
+
+  let fromCache = false;
+  const queuedBy = {};
+  await Promise.all(jobs.map(async (j, i) => {
+    if (results[i]?.fromCache) fromCache = true;
+    if (results[i]?.ok) queuedBy[i] = await OfflineMarks.pendingFor(j.p.examId, j.s.ids[j.p.cls._id]);
+  }));
 
   results.forEach((r, i) => {
     const { p, s } = jobs[i];
@@ -635,8 +651,10 @@ const loadAllSubjects = async (plan) => {
         subs.forEach(x => { marks[st._id][x.key] = ''; });
       }
       marks[st._id][s.key] = st.mark ? (st.mark.absent ? 'A' : st.mark.score) : '';
+      if (queuedBy[i] && queuedBy[i][st._id] !== undefined) marks[st._id][s.key] = queuedBy[i][st._id];
     });
   });
+  if (fromCache) showToast('No internet: showing the copy saved on this phone. Marks you type will be sent later.', 'warning');
 
   if (!students.length) {
     showToast('Failed to load mark sheet.', 'error');
@@ -762,6 +780,17 @@ const setSaveBusy = (busy) => {
   if (el.saveBtnFooter)  el.saveBtnFooter.disabled = busy;
 };
 
+/* marks kept on the phone because there was no connection */
+const savedOnPhone = (n, alsoSaved) => {
+  state.saving = false;
+  setSaveBusy(false);
+  setUnsaved(false);
+  updateSaveStatus('saved');
+  const span = el.saveStatus?.querySelector('span');
+  if (span) span.textContent = 'Saved on this phone ✓';
+  showToast(`No internet: ${n} mark${n === 1 ? '' : 's'} saved on this phone. They will be sent automatically when the connection returns.`, 'warning');
+};
+
 const finishSave = (okMsg) => {
   setUnsaved(false);
   updateSaveStatus('saved');
@@ -791,19 +820,27 @@ async function saveMarks() {
 
   const failed = [];
   let total = 0;
+  let queuedCount = 0;
 
   for (const cid of classIds) {
     const t    = state.targets[cid];
     const list = byClass[cid];
 
-    const result = await API.post('/marks/bulk', {
+    const payload = {
       examId: t.examId, subjectId: t.subjectId, classId: cid,
       marks: list.map(s => ({
         studentId: s._id,
         score: state.marks[s._id] === 'A' ? null : Number(state.marks[s._id]),
         absent: state.marks[s._id] === 'A',
       })),
-    });
+    };
+    /* no connection (or the server is still waking up): keep the marks on this phone, send them later */
+    const result = navigator.onLine ? await API.post('/marks/bulk', payload) : { ok: false, status: 0 };
+    if (!result?.ok && OfflineMarks.retryable(result?.status ?? 0)) {
+      await OfflineMarks.enqueue(list.map((s, k) => ({ ...payload.marks[k], examId: t.examId, subjectId: t.subjectId, classId: cid, label: s.fullName })));
+      queuedCount += list.length;
+      continue;
+    }
 
     if (result?.ok) {
       total += list.length;
@@ -824,6 +861,7 @@ async function saveMarks() {
     updateSaveStatus('unsaved');
     return;
   }
+  if (queuedCount) { savedOnPhone(queuedCount, total); return; }
   finishSave(`${total} marks saved to database!`);
 }
 
@@ -835,6 +873,7 @@ async function saveAllSubjects() {
 
   const failed = [];
   let savedCount = 0;
+  let queuedCount = 0;
 
   for (const cid of Object.keys(state.targets)) {
     const t     = state.targets[cid];
@@ -853,10 +892,14 @@ async function saveAllSubjects() {
 
       if (!marks.length) continue;
 
-      const result = await API.post('/marks/bulk', {
-        examId: t.examId, subjectId, classId: cid, marks,
-      });
-
+      const result = navigator.onLine ? await API.post('/marks/bulk', { examId: t.examId, subjectId, classId: cid, marks })
+                                      : { ok: false, status: 0 };
+      if (!result?.ok && OfflineMarks.retryable(result?.status ?? 0)) {
+        const nameOf = Object.fromEntries(studs.map(x => [x._id, x.fullName]));
+        await OfflineMarks.enqueue(marks.map(mk => ({ ...mk, examId: t.examId, subjectId, classId: cid, label: `${nameOf[mk.studentId] || 'Learner'} (${shortLabel(s)})` })));
+        queuedCount += marks.length;
+        continue;
+      }
       if (result?.ok) savedCount++;
       else failed.push(`${t.className} ${shortLabel(s)}: ${result?.data?.message || 'status ' + result?.status}`);
     }
@@ -865,7 +908,7 @@ async function saveAllSubjects() {
   state.saving = false;
   setSaveBusy(false);
 
-  if (!savedCount && !failed.length) {
+  if (!savedCount && !failed.length && !queuedCount) {
     showToast('No marks to save.', 'warning');
     updateSaveStatus('unsaved');
     return;
@@ -876,6 +919,7 @@ async function saveAllSubjects() {
     updateSaveStatus('unsaved');
     return;
   }
+  if (queuedCount) { savedOnPhone(queuedCount, savedCount); return; }
   finishSave('All subjects saved!');
 }
 
