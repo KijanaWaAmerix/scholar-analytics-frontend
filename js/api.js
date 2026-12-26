@@ -587,7 +587,9 @@ const initSidebar = (user) => {
   });
 
   /* Logout */
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    /* free this device's place (3 devices are allowed); never wait more than 1.5 s */
+    try { await Promise.race([API.post('/auth/logout', {}), new Promise(r => setTimeout(r, 1500))]); } catch { /* ignore */ }
     Auth.clearSession();
     window.location.href = '../pages/login.html';
   };
