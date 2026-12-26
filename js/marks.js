@@ -147,6 +147,9 @@ const loadClasses = async () => {
   const result = await API.get('/classes');
   if (!result?.ok) return;
   state.classes = result.data.classes || [];
+  if (!state.classes.length && typeof showToast === 'function') {
+    showToast('No classes are assigned to you yet. Ask your administrator to tick the classes you teach.', 'warning');
+  }
 
   const whole = gradeGroups()
     .filter(([, list]) => list.length > 1)

@@ -160,7 +160,7 @@ const renderTable = () => {
 
   if (!state.users.length) {
     tbody.innerHTML = `
-      <tr><td colspan="9" style="text-align:center;padding:48px;color:var(--text-soft);">
+      <tr><td colspan="10" style="text-align:center;padding:48px;color:var(--text-soft);">
         <i class="fas fa-users" style="font-size:32px;display:block;margin-bottom:12px;opacity:0.3;"></i>
         No users found. Add a teacher to get started.
       </td></tr>`;
@@ -214,6 +214,9 @@ const renderTable = () => {
           </span>
         </td>
         <td style="font-size:0.78rem;">${u.role === 'teacher'
+          ? ((u.teachesClasses || []).map(c => `<span style="display:inline-block;margin:1px 3px 1px 0;padding:2px 8px;border-radius:999px;background:rgba(41,128,185,.10);color:#1f5f8f;font-weight:700;">${esc(c.name)}</span>`).join('') || '<span style="color:#c0392b;font-weight:600;">none ticked</span>')
+          : '<span style="color:#94a3b8;">—</span>'}</td>
+        <td style="font-size:0.78rem;">${u.role === 'teacher'
           ? ((u.classTeacherOf || []).map(c => `<span style="display:inline-block;margin:1px 3px 1px 0;padding:2px 8px;border-radius:999px;background:rgba(39,174,96,.10);color:#1f7a45;font-weight:700;">${esc(c.name)}</span>`).join('') || '<span style="color:#94a3b8;">—</span>')
           : '<span style="color:#94a3b8;">—</span>'}</td>
         <td>
@@ -250,8 +253,35 @@ const drawClassChecks = (selected = []) => {
       <input type="checkbox" value="${esc(c._id)}" ${sel.has(String(c._id)) ? 'checked' : ''} style="width:18px;height:18px;"/> ${esc(c.name)}
     </label>`).join('') : '<span style="font-size:.8rem;color:var(--text-soft);">Create classes first.</span>';
 };
+/* Classes taught: one block per grade with an "All" box, so grades 1-5 or 7-9 take a few taps */
+const gradeName = g => (Number(g) === 0 ? 'PP1' : 'Grade ' + g);
+const drawTeachChecks = (selected = []) => {
+  const box = byId('teachClasses');
+  if (!box) return;
+  if (!allClasses.length) { box.innerHTML = '<span style="font-size:.8rem;color:var(--text-soft);">Create classes first.</span>'; return; }
+  const sel = new Set(selected.map(String));
+  const byGrade = {};
+  allClasses.forEach(c => { (byGrade[c.grade] = byGrade[c.grade] || []).push(c); });
+  box.innerHTML = Object.keys(byGrade).sort((a, b) => a - b).map(g => `
+    <div style="margin-bottom:8px;" data-grade="${esc(g)}">
+      <label style="display:flex;align-items:center;gap:8px;font-weight:700;font-size:.84rem;min-height:32px;cursor:pointer;">
+        <input type="checkbox" class="tg-all" style="width:18px;height:18px;"/> ${esc(gradeName(g))} <span style="font-weight:400;color:var(--text-soft);">All</span>
+      </label>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 10px;padding-left:26px;">
+        ${byGrade[g].map(c => `<label style="display:flex;align-items:center;gap:8px;min-height:34px;font-size:.84rem;cursor:pointer;">
+          <input type="checkbox" class="tg-one" value="${esc(c._id)}" ${sel.has(String(c._id)) ? 'checked' : ''} style="width:18px;height:18px;"/> ${esc(c.name)}</label>`).join('')}
+      </div>
+    </div>`).join('');
+  const sync = row => { const ones = [...row.querySelectorAll('.tg-one')]; row.querySelector('.tg-all').checked = ones.length > 0 && ones.every(i => i.checked); };
+  box.querySelectorAll('[data-grade]').forEach(row => {
+    sync(row);
+    row.querySelector('.tg-all').addEventListener('change', e => { row.querySelectorAll('.tg-one').forEach(i => { i.checked = e.target.checked; }); });
+    row.querySelectorAll('.tg-one').forEach(i => i.addEventListener('change', () => sync(row)));
+  });
+};
+const chosenTeachIds = () => [...document.querySelectorAll('#teachClasses .tg-one:checked')].map(i => i.value);
 const chosenClassIds = () => [...document.querySelectorAll('#teacherClasses input:checked')].map(i => i.value);
-API.get('/classes').then(r => { if (r?.ok) allClasses = r.data.classes || []; });
+API.get('/classes').then(r => { if (r?.ok) { allClasses = r.data.classes || []; drawTeachChecks([]); drawClassChecks([]); } });
 
 const resetTeacherForm = () => {
   ['teacherName', 'teacherEmail', 'teacherPhone', 'teacherPassword'].forEach(id => { byId(id).value = ''; });
@@ -259,6 +289,7 @@ const resetTeacherForm = () => {
   byId('eyeAdd').querySelector('i').className = 'fas fa-eye';
   showFormError('teacherFormError', '');
   drawClassChecks([]);
+  drawTeachChecks([]);
 };
 
 const openAddTeacher = (role = 'teacher') => {
@@ -269,6 +300,7 @@ const openAddTeacher = (role = 'teacher') => {
   byId('teacherModalSub').textContent   = state.addingRole === 'librarian' ? 'A librarian sees only the library (up to two per school)' : 'Create the account and set the teacher’s password';
   byId('passwordGroup').style.display   = '';
   byId('teacherClassesBox').style.display = state.addingRole === 'librarian' ? 'none' : '';
+  byId('teachClassesBox').style.display   = state.addingRole === 'librarian' ? 'none' : '';
   byId('saveTeacherBtn').innerHTML      = '<i class="fas fa-user-plus"></i> Create Account';
   openModal('teacherModalOverlay');
   byId('teacherName').focus();
@@ -285,7 +317,9 @@ const openEditTeacher = (id) => {
   byId('teacherModalTitle').textContent = 'Edit Teacher';
   byId('teacherModalSub').textContent   = 'Update the teacher’s details';
   byId('teacherClassesBox').style.display = u.role === 'teacher' ? '' : 'none';
+  byId('teachClassesBox').style.display   = u.role === 'teacher' ? '' : 'none';
   drawClassChecks((u.classTeacherOf || []).map(c => c._id));
+  drawTeachChecks((u.teachesClasses || []).map(c => c._id));
   byId('passwordGroup').style.display   = 'none';
   byId('saveTeacherBtn').innerHTML      = '<i class="fas fa-floppy-disk"></i> Save Changes';
   openModal('teacherModalOverlay');
@@ -319,8 +353,8 @@ const saveTeacher = async () => {
   setBusy(btn, true, editing ? 'Saving...' : 'Creating...', idle);
 
   const result = editing
-    ? await API.put(`/users/${state.editingId}`, { fullName, email, phone, classIds: chosenClassIds() })
-    : await API.post(state.addingRole === 'librarian' ? '/users/librarians' : '/users/teachers', state.addingRole === 'librarian' ? { fullName, email, phone, password } : { fullName, email, phone, password, classIds: chosenClassIds() });
+    ? await API.put(`/users/${state.editingId}`, { fullName, email, phone, classIds: chosenClassIds(), teachClassIds: chosenTeachIds() })
+    : await API.post(state.addingRole === 'librarian' ? '/users/librarians' : '/users/teachers', state.addingRole === 'librarian' ? { fullName, email, phone, password } : { fullName, email, phone, password, classIds: chosenClassIds(), teachClassIds: chosenTeachIds() });
 
   setBusy(btn, false, '', idle);
 
