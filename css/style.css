@@ -1996,6 +1996,10 @@ td.th-actions { text-align: center; }
   .login-card          { padding: 28px 20px; }
 }
 
-/* Exam Papers is hidden from the menu until further notice.
-   To bring it back: delete this rule (the page itself and its data are untouched). */
-.nav-item[href="exam-papers.html"] { display: none !important; }
+/* The Gemini (AI) tools are hidden from the menu until further notice:
+   Schemes of Work, Lesson Plans, Record of Work and Exam Papers.
+   To bring them back: delete this rule (the pages and their data are untouched). */
+.nav-item[href="exam-papers.html"],
+.nav-item[href="schemes.html"],
+.nav-item[href="lesson-plans.html"],
+.nav-item[href="record-of-work.html"] { display: none !important; }
