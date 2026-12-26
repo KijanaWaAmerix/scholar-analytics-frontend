@@ -39,3 +39,10 @@ details ul{max-height:180px;overflow:auto;padding-left:20px}
 .ph-row input{min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;width:100%}
 .ph-row input.ok{border-color:#1f7a45;background:#f1faf4}.ph-row input.bad{border-color:#b3261e;background:#fdf3f4}
 @media (max-width:480px){.ph-row{grid-template-columns:1fr}}
+
+.sms-btn-o{margin-top:18px;margin-left:8px;min-height:46px;padding:0 20px;border:1px solid #0a2540;background:#fff;color:#0a2540;border-radius:10px;font:600 .9rem inherit;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.sms-grades{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:10px}
+.sms-grades label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:.86rem;cursor:pointer}
+.sms-grades label.on{border-color:#1f7a45;background:#f1faf4;font-weight:700}
+.sms-grades input{width:18px;height:18px}
+[hidden]{display:none!important}

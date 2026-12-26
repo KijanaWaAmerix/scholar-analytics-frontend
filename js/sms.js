@@ -2,13 +2,13 @@
    SCHOLAR ANALYTICS — Parent SMS page
    Preview → confirm → send (background on the server) → progress + log
 ═══════════════════════════════════════════════════════════ */
-const user = requireAuth(['admin']);
+const user = requireAuth(['admin', 'teacher']);
 if (!user) throw new Error('Not authenticated');
 initSidebar(user);
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => escapeHtml(String(s ?? ''));
-const state = { exams: [], groups: {} };
+const state = { exams: [], groups: {}, admin: ['admin', 'superadmin'].includes(user.role), mine: [] };
 
 const busy = (btn, on) => { btn.classList.toggle('is-busy', on); btn.disabled = on; };
 const showErr = (m) => { const e = $('smsErr'); e.textContent = m || ''; e.hidden = !m; };
@@ -30,9 +30,16 @@ const loadExams = async () => {
 };
 
 const loadClasses = async () => {
-  const r = await API.get('/classes');
-  if (r?.ok) $('smsClass').innerHTML = '<option value="">Choose a class…</option><option value="__all">All classes (whole school)</option>' +
-    (r.data.classes || []).map(c => `<option value="${esc(c._id)}">${esc(c.name)}</option>`).join('');
+  const r = await API.get(state.admin ? '/classes' : '/classes/mine');
+  const list = r?.ok ? (r.data.classes || []) : [];
+  state.mine = list;
+  const opts = list.map(c => `<option value="${esc(c._id)}">${esc(c.name)}</option>`).join('');
+  $('smsClass').innerHTML = '<option value="">Choose a class…</option>' + opts;
+  $('smsSendClass').innerHTML = '<option value="">Choose a class…</option>' + opts;
+  if (!state.admin && !list.length) {
+    $('phSummary').textContent = 'Only the class teacher of a class (or an administrator) can manage parents\' phone numbers. Ask the administrator to make you class teacher.';
+    $('smsClass').disabled = true;
+  } else if (!state.admin && list.length === 1) { $('smsClass').value = list[0]._id; loadPhones(); }
 };
 
 /* ── 1. Parents' phone numbers ───────────────────────────── */
@@ -47,7 +54,7 @@ const loadPhones = async () => {
   const id = $('smsClass').value;
   const box = $('phList');
   $('phSaveBtn').hidden = true; $('phMsg').hidden = true;
-  if (!id || id === '__all') { box.innerHTML = ''; $('phSummary').textContent = id ? 'Numbers are edited one class at a time. Choose a single class to edit them.' : 'Choose a class to see its learners and type each parent\'s number.'; return; }
+  if (!id) { box.innerHTML = ''; $('phPrintBtn').hidden = true; $('phSummary').textContent = 'Choose a class to see its learners and type each parent\'s number.'; return; }
   box.innerHTML = '<p class="sms-hint">Loading…</p>';
   const r = await API.get('/sms/phones?classId=' + id);
   if (!r?.ok) { box.innerHTML = ''; $('phSummary').textContent = r?.data?.message || 'Could not load the class. Try again.'; return; }
@@ -56,6 +63,7 @@ const loadPhones = async () => {
     <input type="tel" inputmode="tel" autocomplete="off" maxlength="40" data-id="${esc(s._id)}" data-orig="${esc(s.parentPhone)}" value="${esc(s.parentPhone)}" placeholder="07xx xxx xxx"
       aria-label="Parent phone for ${esc(s.fullName)}" class="${s.parentPhone ? (looksValid(s.parentPhone) ? 'ok' : 'bad') : ''}"/></div>`).join('') || '<p class="sms-hint">No learners in this class.</p>';
   $('phSaveBtn').hidden = !list.length;
+  $('phPrintBtn').hidden = !list.length;
   phSummary();
 };
 $('phList').addEventListener('input', (e) => {
@@ -104,21 +112,52 @@ $('smsKind').addEventListener('change', kindChanged);
 ['smsExam', 'smsPos', 'smsText'].forEach(id => $(id).addEventListener('input', () => { $('smsPreviewCard').hidden = true; }));
 $('smsText').addEventListener('input', () => { $('smsCount').textContent = $('smsText').value.length; });
 
+/* Grade 1 … Grade 9 (a school may also have 10-12) */
+const gradeBox = $('smsGradesBox');
+gradeBox.innerHTML = '<label id="gAll"><input type="checkbox" id="gAllCb"/> All grades</label>' +
+  Array.from({ length: 9 }, (_, i) => `<label><input type="checkbox" class="gcb" value="${i + 1}"/> Grade ${i + 1}</label>`).join('');
+const chosenGrades = () => [...document.querySelectorAll('.gcb:checked')].map(i => Number(i.value));
+gradeBox.addEventListener('change', (e) => {
+  if (e.target.id === 'gAllCb') document.querySelectorAll('.gcb').forEach(i => { i.checked = e.target.checked; });
+  else $('gAllCb').checked = document.querySelectorAll('.gcb:checked').length === 9;
+  gradeBox.querySelectorAll('label').forEach(l => l.classList.toggle('on', !!l.querySelector('input').checked));
+  $('smsPreviewCard').hidden = true;
+});
+const toChanged = () => {
+  const to = $('smsTo').value;
+  gradeBox.hidden = to !== 'grades';
+  $('smsSendClassBox').hidden = to !== 'class';
+  $('smsPreviewCard').hidden = true;
+};
+$('smsTo').addEventListener('change', toChanged);
+$('smsSendClass').addEventListener('change', () => { $('smsPreviewCard').hidden = true; });
+toChanged();
+
+/* who gets it: { classId } | { grades } | nothing (whole school) */
+const audience = () => {
+  const to = $('smsTo').value;
+  if (to === 'class') return { classId: $('smsSendClass').value || undefined };
+  if (to === 'grades') return { grades: chosenGrades() };
+  return {};
+};
+
 const payload = () => {
   const kind = $('smsKind').value;
-  const cls = $('smsClass').value;
-  const classId = cls && cls !== '__all' ? cls : undefined;
-  if (kind === 'custom') return { kind, message: $('smsText').value, classId };
+  const aud = audience();
+  const classId = aud.classId;
+  if (kind === 'custom') return { kind, message: $('smsText').value, ...aud };
   const g = state.groups[$('smsExam').value];
   const groups = [];
   if (kind === 'results' && $('smsTwo').checked) { const e = state.groups[$('smsExam1').value]; if (e) groups.push(e.ids); }   /* earlier exam first */
   groups.push(g ? g.ids : []);
-  return { kind, examGroups: groups, classId, showPosition: $('smsPos').checked };
+  return { kind, examGroups: groups, ...aud, showPosition: $('smsPos').checked };
 };
 
 $('smsPreviewBtn').addEventListener('click', async () => {
   showErr('');
-  if (!$('smsClass').value) { showErr('Choose a class in step 1 (or "All classes") first.'); return; }
+  const to = $('smsTo').value;
+  if (to === 'class' && !$('smsSendClass').value) { showErr('Choose the class.'); return; }
+  if (to === 'grades' && !chosenGrades().length) { showErr('Tick at least one grade.'); return; }
   const btn = $('smsPreviewBtn'); busy(btn, true);
   const r = await API.post('/sms/preview', payload());
   busy(btn, false);
@@ -127,6 +166,7 @@ $('smsPreviewBtn').addEventListener('click', async () => {
   $('pvRecipients').textContent = d.recipients;
   $('pvCost').textContent = d.estimatedCostKES.toFixed(2);
   $('pvSegs').textContent = d.segments;
+  $('pvByGrade').textContent = (d.byGrade || []).length > 1 ? 'By grade: ' + d.byGrade.map(g => `Grade ${g.grade}: ${g.count}`).join(' · ') : '';
   $('pvSample').textContent = d.sample || '(no message)';
   $('pvLen').textContent = d.sample ? `${d.sampleLength} characters${d.segments > d.recipients ? ' · some messages use more than one SMS' : ''}` : '';
   const warn = [];
@@ -187,5 +227,29 @@ const loadLogs = async () => {
     ${l.stopReason ? `<br><small>${esc(l.stopReason)}</small>` : ''}</div>`).join('');
 };
 
+$('phPrintBtn').addEventListener('click', () => {
+  const cls = $('smsClass').selectedOptions[0]?.textContent || '';
+  const rows = [...document.querySelectorAll('#phList .ph-row')].map((r, i) =>
+    `<tr><td>${i + 1}</td><td>${esc(r.querySelector('.ph-name').childNodes[0].textContent)}</td><td>${esc(r.querySelector('input').value)}</td></tr>`).join('');
+  const school = (Auth.getSchool() || {}).schoolName || '';
+  const w = window.open('', '_blank');
+  if (!w) { alert('Allow pop-ups to print.'); return; }
+  w.document.write(`<!doctype html><title>Parents' phone numbers - ${esc(cls)}</title>
+    <style>body{font:14px Arial,sans-serif;margin:24px;color:#111}h1{font-size:18px;margin:0}p{margin:4px 0 14px;color:#555}
+    table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px 8px;text-align:left}th{background:#eee}
+    .c{margin-top:14px;font-size:11px;color:#777}</style>
+    <h1>${esc(school)}</h1><p>Parents' phone numbers: <b>${esc(cls)}</b> · ${new Date().toLocaleDateString('en-KE')}</p>
+    <table><tr><th>#</th><th>Learner</th><th>Parent phone</th></tr>${rows}</table>
+    <div class="c">Confidential: parents' contact details. Keep safe and do not share.</div>`);
+  w.document.close(); w.focus(); setTimeout(() => w.print(), 300);
+});
+
 kindChanged();
-loadExams(); loadClasses(); loadLogs();
+loadExams(); loadClasses();
+if (state.admin) loadLogs();
+else {                                  /* a class teacher manages phone numbers only; sending is the administrator's */
+  $('smsStep2').hidden = true; $('smsPreviewCard').hidden = true; $('smsLogsCard').hidden = true;
+  $('phTitle').textContent = "Parents' phone numbers";
+  document.title = "Scholar Analytics — Parents' phone numbers";
+  const h = document.querySelector('.topbar-title h1'); if (h) h.textContent = 'Parent phone numbers';
+}

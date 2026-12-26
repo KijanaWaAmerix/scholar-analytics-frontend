@@ -160,7 +160,7 @@ const renderTable = () => {
 
   if (!state.users.length) {
     tbody.innerHTML = `
-      <tr><td colspan="8" style="text-align:center;padding:48px;color:var(--text-soft);">
+      <tr><td colspan="9" style="text-align:center;padding:48px;color:var(--text-soft);">
         <i class="fas fa-users" style="font-size:32px;display:block;margin-bottom:12px;opacity:0.3;"></i>
         No users found. Add a teacher to get started.
       </td></tr>`;
@@ -213,6 +213,9 @@ const renderTable = () => {
             ${esc(u.role)}
           </span>
         </td>
+        <td style="font-size:0.78rem;">${u.role === 'teacher'
+          ? ((u.classTeacherOf || []).map(c => `<span style="display:inline-block;margin:1px 3px 1px 0;padding:2px 8px;border-radius:999px;background:rgba(39,174,96,.10);color:#1f7a45;font-weight:700;">${esc(c.name)}</span>`).join('') || '<span style="color:#94a3b8;">—</span>')
+          : '<span style="color:#94a3b8;">—</span>'}</td>
         <td>
           <span style="display:inline-flex;align-items:center;gap:5px;font-size:0.78rem;font-weight:600;
             color:${u.isAccountSetup ? '#27ae60' : '#e67e22'};">
@@ -237,11 +240,25 @@ const renderTable = () => {
 /* ══════════════════════════════════════════════════════════
    ADD / EDIT TEACHER
 ══════════════════════════════════════════════════════════ */
+let allClasses = [];
+const drawClassChecks = (selected = []) => {
+  const box = byId('teacherClasses');
+  if (!box) return;
+  const sel = new Set(selected.map(String));
+  box.innerHTML = allClasses.length ? allClasses.map(c => `
+    <label style="display:flex;align-items:center;gap:8px;min-height:36px;font-size:.84rem;cursor:pointer;">
+      <input type="checkbox" value="${esc(c._id)}" ${sel.has(String(c._id)) ? 'checked' : ''} style="width:18px;height:18px;"/> ${esc(c.name)}
+    </label>`).join('') : '<span style="font-size:.8rem;color:var(--text-soft);">Create classes first.</span>';
+};
+const chosenClassIds = () => [...document.querySelectorAll('#teacherClasses input:checked')].map(i => i.value);
+API.get('/classes').then(r => { if (r?.ok) allClasses = r.data.classes || []; });
+
 const resetTeacherForm = () => {
   ['teacherName', 'teacherEmail', 'teacherPhone', 'teacherPassword'].forEach(id => { byId(id).value = ''; });
   byId('teacherPassword').type = 'password';
   byId('eyeAdd').querySelector('i').className = 'fas fa-eye';
   showFormError('teacherFormError', '');
+  drawClassChecks([]);
 };
 
 const openAddTeacher = (role = 'teacher') => {
@@ -251,6 +268,7 @@ const openAddTeacher = (role = 'teacher') => {
   byId('teacherModalTitle').textContent = state.addingRole === 'librarian' ? 'Add Librarian' : 'Add Teacher';
   byId('teacherModalSub').textContent   = state.addingRole === 'librarian' ? 'A librarian sees only the library (up to two per school)' : 'Create the account and set the teacher’s password';
   byId('passwordGroup').style.display   = '';
+  byId('teacherClassesBox').style.display = state.addingRole === 'librarian' ? 'none' : '';
   byId('saveTeacherBtn').innerHTML      = '<i class="fas fa-user-plus"></i> Create Account';
   openModal('teacherModalOverlay');
   byId('teacherName').focus();
@@ -266,6 +284,8 @@ const openEditTeacher = (id) => {
   byId('teacherPhone').value = u.phone    || '';
   byId('teacherModalTitle').textContent = 'Edit Teacher';
   byId('teacherModalSub').textContent   = 'Update the teacher’s details';
+  byId('teacherClassesBox').style.display = u.role === 'teacher' ? '' : 'none';
+  drawClassChecks((u.classTeacherOf || []).map(c => c._id));
   byId('passwordGroup').style.display   = 'none';
   byId('saveTeacherBtn').innerHTML      = '<i class="fas fa-floppy-disk"></i> Save Changes';
   openModal('teacherModalOverlay');
@@ -299,8 +319,8 @@ const saveTeacher = async () => {
   setBusy(btn, true, editing ? 'Saving...' : 'Creating...', idle);
 
   const result = editing
-    ? await API.put(`/users/${state.editingId}`, { fullName, email, phone })
-    : await API.post(state.addingRole === 'librarian' ? '/users/librarians' : '/users/teachers', { fullName, email, phone, password });
+    ? await API.put(`/users/${state.editingId}`, { fullName, email, phone, classIds: chosenClassIds() })
+    : await API.post(state.addingRole === 'librarian' ? '/users/librarians' : '/users/teachers', state.addingRole === 'librarian' ? { fullName, email, phone, password } : { fullName, email, phone, password, classIds: chosenClassIds() });
 
   setBusy(btn, false, '', idle);
 
@@ -311,6 +331,7 @@ const saveTeacher = async () => {
 
   closeModal('teacherModalOverlay');
   loadUsers();
+  (result.data.reassigned || []).forEach(r => showToast(`${r.className} was moved from ${r.from} to this teacher.`, 'info'));
 
   if (editing) {
     showToast('Teacher details updated.', 'success');

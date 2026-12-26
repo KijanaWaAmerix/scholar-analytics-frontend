@@ -179,6 +179,7 @@
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
+                <th>Class teacher of</th>
                 <th>Account Setup</th>
                 <th>Last Login</th>
                 <th>Status</th>
@@ -186,7 +187,7 @@
               </tr>
             </thead>
             <tbody id="usersTableBody">
-              <tr><td colspan="8" style="text-align:center;padding:40px;color:var(--text-soft);">
+              <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-soft);">
                 <i class="fas fa-spinner fa-spin" style="font-size:24px;display:block;margin-bottom:10px;"></i>
                 Loading users...
               </td></tr>
@@ -235,6 +236,11 @@
             <button type="button" class="u-gen" id="genPasswordBtn"><i class="fas fa-wand-magic-sparkles"></i> Generate</button>
           </div>
           <p class="u-hint">At least 8 characters. Leave it blank and a strong password is generated for you.</p>
+        </div>
+        <div id="teacherClassesBox">
+          <label class="u-label">Class teacher of <span style="font-weight:400;color:var(--text-soft);">(optional)</span></label>
+          <div id="teacherClasses" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:180px;overflow:auto;"></div>
+          <p style="font-size:.74rem;color:var(--text-soft);margin-top:6px;">A class teacher can see and edit the parents' phone numbers of that class, add or delete its learners, and print its phone list. A class has one class teacher: choosing a class here moves it from the previous one.</p>
         </div>
         <div class="u-error" id="teacherFormError"></div>
       </div>

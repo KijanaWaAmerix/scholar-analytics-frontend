@@ -104,7 +104,7 @@
 
       <div class="sms-wrap">
         <section class="sms-card">
-          <h2><i class="fas fa-address-book"></i> 1. Parents' phone numbers</h2>
+          <h2><i class="fas fa-address-book"></i> <span id="phTitle">1. Parents' phone numbers</span></h2>
           <label class="sms-label" for="smsClass">Class</label>
           <select id="smsClass" class="sms-input"><option value="">Choose a class…</option></select>
           <p class="sms-hint" id="phSummary">Choose a class to see its learners and type each parent's number.</p>
@@ -112,11 +112,23 @@
           <button class="btn-primary sms-btn" id="phSaveBtn" type="button" hidden>
             <span class="sms-spin" aria-hidden="true"></span><i class="fas fa-floppy-disk"></i> Save numbers
           </button>
+          <button class="sms-btn sms-btn-o" id="phPrintBtn" type="button" hidden><i class="fas fa-print"></i> Print phone list</button>
           <p class="sms-err" id="phMsg" hidden></p>
         </section>
 
-        <section class="sms-card">
-          <h2><i class="fas fa-paper-plane"></i> 2. Message for the class</h2>
+        <section class="sms-card" id="smsStep2">
+          <h2><i class="fas fa-paper-plane"></i> 2. Message to parents</h2>
+
+          <label class="sms-label" for="smsTo">Who should receive it?</label>
+          <select id="smsTo" class="sms-input">
+            <option value="grades">Chosen grades (Grade 1 to Grade 9…)</option>
+            <option value="class">One class</option>
+            <option value="all">All parents in the school</option>
+          </select>
+          <div id="smsGradesBox" class="sms-grades"></div>
+          <div id="smsSendClassBox" hidden>
+            <select id="smsSendClass" class="sms-input" style="margin-top:10px"><option value="">Choose a class…</option></select>
+          </div>
 
           <label class="sms-label" for="smsKind">What do you want to send?</label>
           <select id="smsKind" class="sms-input">
@@ -151,6 +163,7 @@
 
         <section class="sms-card" id="smsPreviewCard" hidden>
           <h2><i class="fas fa-clipboard-check"></i> Check before sending</h2>
+          <p class="sms-hint" id="pvByGrade"></p>
           <div class="sms-stats">
             <div><b id="pvRecipients">0</b><span>parents will receive it</span></div>
             <div><b id="pvCost">0</b><span>estimated cost (KES)</span></div>
@@ -171,7 +184,7 @@
           </div>
         </section>
 
-        <section class="sms-card">
+        <section class="sms-card" id="smsLogsCard">
           <h2><i class="fas fa-clock-rotate-left"></i> Sent messages</h2>
           <div id="smsLogs"><p class="sms-hint">Loading…</p></div>
         </section>

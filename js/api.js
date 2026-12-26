@@ -96,6 +96,7 @@ const Auth = {
   },
 
   clearSession: () => {
+    try { sessionStorage.removeItem('sa_myclasses'); } catch (e) {}
     try { Object.keys(localStorage).filter(k => k.startsWith('sa_cache:')).forEach(k => localStorage.removeItem(k)); } catch { /* ignore */ }
     localStorage.removeItem('sa_token');
     localStorage.removeItem('sa_user');
@@ -515,6 +516,27 @@ const initSidebar = (user) => {
   if (adminMenu) {
     adminMenu.style.display =
       ['admin', 'superadmin'].includes(user?.role) ? 'block' : 'none';
+  }
+
+  /* A class teacher gets a "Parent phones" link (admins already have it under Administration) */
+  if (user?.role === 'teacher' && !document.querySelector('.nav-item[href="sms.html"]')) {
+    const addLink = () => {
+      const nav = document.querySelector('.sidebar-nav') || document.querySelector('.sidebar');
+      const anchor = document.querySelector('.nav-item[href="students.html"]');
+      if (!nav || !anchor || document.querySelector('.nav-item[href="sms.html"]')) return;
+      const a = document.createElement('a');
+      a.href = 'sms.html'; a.className = 'nav-item' + (location.pathname.endsWith('/sms.html') ? ' active' : '');
+      a.innerHTML = '<i class="fas fa-address-book"></i><span>Parent Phones</span>';
+      anchor.after(a);
+    };
+    let mine = null;
+    try { mine = JSON.parse(sessionStorage.getItem('sa_myclasses') || 'null'); } catch (e) { /* ignore */ }
+    if (mine && Date.now() - mine.at < 5 * 60 * 1000) { if (mine.n > 0) addLink(); }
+    else API.get('/classes/mine').then(r => {
+      const n = r?.ok ? (r.data.classes || []).length : 0;
+      try { sessionStorage.setItem('sa_myclasses', JSON.stringify({ at: Date.now(), n })); } catch (e) { /* ignore */ }
+      if (n > 0) addLink();
+    });
   }
 
   const school = Auth.getSchool();
