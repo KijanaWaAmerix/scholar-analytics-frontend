@@ -180,6 +180,7 @@
                 <th>Name</th>
                 <th>Email</th>
                 <th>Role</th>
+                <th>Teaches</th>
                 <th>Class teacher of</th>
                 <th>Account Setup</th>
                 <th>Last Login</th>
@@ -188,7 +189,7 @@
               </tr>
             </thead>
             <tbody id="usersTableBody">
-              <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text-soft);">
+              <tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text-soft);">
                 <i class="fas fa-spinner fa-spin" style="font-size:24px;display:block;margin-bottom:10px;"></i>
                 Loading users...
               </td></tr>
@@ -237,6 +238,11 @@
             <button type="button" class="u-gen" id="genPasswordBtn"><i class="fas fa-wand-magic-sparkles"></i> Generate</button>
           </div>
           <p class="u-hint">At least 8 characters. Leave it blank and a strong password is generated for you.</p>
+        </div>
+        <div id="teachClassesBox">
+          <label class="u-label">Classes he or she teaches</label>
+          <div id="teachClasses" style="max-height:240px;overflow:auto;border:1px solid var(--border-input);border-radius:10px;padding:8px 10px;"></div>
+          <p style="font-size:.74rem;color:var(--text-soft);margin:6px 0 12px;">The teacher can enter and download marks, for any subject, only in the classes ticked here. Tick a whole grade with its “All” box.</p>
         </div>
         <div id="teacherClassesBox">
           <label class="u-label">Class teacher of <span style="font-weight:400;color:var(--text-soft);">(optional)</span></label>
