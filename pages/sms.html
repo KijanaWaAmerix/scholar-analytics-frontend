@@ -104,7 +104,19 @@
 
       <div class="sms-wrap">
         <section class="sms-card">
-          <h2><i class="fas fa-paper-plane"></i> New message</h2>
+          <h2><i class="fas fa-address-book"></i> 1. Parents' phone numbers</h2>
+          <label class="sms-label" for="smsClass">Class</label>
+          <select id="smsClass" class="sms-input"><option value="">Choose a class…</option></select>
+          <p class="sms-hint" id="phSummary">Choose a class to see its learners and type each parent's number.</p>
+          <div id="phList" class="ph-list"></div>
+          <button class="btn-primary sms-btn" id="phSaveBtn" type="button" hidden>
+            <span class="sms-spin" aria-hidden="true"></span><i class="fas fa-floppy-disk"></i> Save numbers
+          </button>
+          <p class="sms-err" id="phMsg" hidden></p>
+        </section>
+
+        <section class="sms-card">
+          <h2><i class="fas fa-paper-plane"></i> 2. Message for the class</h2>
 
           <label class="sms-label" for="smsKind">What do you want to send?</label>
           <select id="smsKind" class="sms-input">
@@ -115,14 +127,17 @@
           </select>
 
           <div id="smsExamBox">
-            <label class="sms-label" for="smsExam">Exam</label>
+            <label class="sms-label" for="smsExam" id="smsExamLbl">Exam</label>
             <select id="smsExam" class="sms-input"><option value="">Loading…</option></select>
+            <label class="sms-check" id="smsTwoBox"><input type="checkbox" id="smsTwo"/> Compare with an earlier exam (both in one message)</label>
+            <div id="smsExam1Box" hidden>
+              <label class="sms-label" for="smsExam1">Earlier exam</label>
+              <select id="smsExam1" class="sms-input"></select>
+            </div>
             <label class="sms-check" id="smsPosBox"><input type="checkbox" id="smsPos"/> Include position (e.g. 5/42)</label>
           </div>
 
           <div id="smsCustomBox" hidden>
-            <label class="sms-label" for="smsClass">Send to</label>
-            <select id="smsClass" class="sms-input"><option value="">Whole school</option></select>
             <label class="sms-label" for="smsText">Message</label>
             <textarea id="smsText" class="sms-input" rows="4" maxlength="480" placeholder="Dear Parent, term ends on Friday 4 April. {learner} must clear fees before reporting. - {school}"></textarea>
             <p class="sms-hint">You can use <b>{learner}</b>, <b>{class}</b> and <b>{school}</b>. <span id="smsCount">0</span>/160 characters per SMS.</p>

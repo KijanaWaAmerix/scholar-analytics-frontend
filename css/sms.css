@@ -30,3 +30,12 @@ details ul{max-height:180px;overflow:auto;padding-left:20px}
 .sms-pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.7rem;font-weight:700;margin-left:6px}
 .sms-pill.done{background:#e7f4ec;color:#1f7a45}.sms-pill.sending{background:#fff4e0;color:#946200}.sms-pill.stopped{background:#fbe9eb;color:#a51c30}
 @media (max-width:560px){.sms-stats{grid-template-columns:1fr}.sms-btn{width:100%;justify-content:center}}
+
+.ph-list{margin-top:10px}
+.ph-row{display:grid;grid-template-columns:1fr 170px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #eef2f6}
+.ph-row:last-child{border-bottom:0}
+.ph-name{font-size:.88rem;font-weight:600;color:#0a2540;overflow:hidden;text-overflow:ellipsis}
+.ph-name small{display:block;font-weight:400;color:#64748b}
+.ph-row input{min-height:44px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;width:100%}
+.ph-row input.ok{border-color:#1f7a45;background:#f1faf4}.ph-row input.bad{border-color:#b3261e;background:#fdf3f4}
+@media (max-width:480px){.ph-row{grid-template-columns:1fr}}

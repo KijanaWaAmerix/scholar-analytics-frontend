@@ -31,31 +31,94 @@ const loadExams = async () => {
 
 const loadClasses = async () => {
   const r = await API.get('/classes');
-  if (r?.ok) $('smsClass').innerHTML = '<option value="">Whole school</option>' +
+  if (r?.ok) $('smsClass').innerHTML = '<option value="">Choose a class…</option><option value="__all">All classes (whole school)</option>' +
     (r.data.classes || []).map(c => `<option value="${esc(c._id)}">${esc(c.name)}</option>`).join('');
 };
+
+/* ── 1. Parents' phone numbers ───────────────────────────── */
+const looksValid = (v) => { const d = String(v).replace(/[\s\-().]/g, '').replace(/^\+?254/, '0').replace(/^00254/, '0'); return /^0[17]\d{8}$/.test(d); };
+const phSummary = () => {
+  const inputs = [...document.querySelectorAll('#phList input')];
+  if (!inputs.length) return;
+  const have = inputs.filter(i => looksValid(i.value)).length;
+  $('phSummary').textContent = `${have} of ${inputs.length} learners have a valid parent number.` + (have < inputs.length ? ' Fill in the rest, then save.' : ' Ready to send.');
+};
+const loadPhones = async () => {
+  const id = $('smsClass').value;
+  const box = $('phList');
+  $('phSaveBtn').hidden = true; $('phMsg').hidden = true;
+  if (!id || id === '__all') { box.innerHTML = ''; $('phSummary').textContent = id ? 'Numbers are edited one class at a time. Choose a single class to edit them.' : 'Choose a class to see its learners and type each parent\'s number.'; return; }
+  box.innerHTML = '<p class="sms-hint">Loading…</p>';
+  const r = await API.get('/sms/phones?classId=' + id);
+  if (!r?.ok) { box.innerHTML = ''; $('phSummary').textContent = r?.data?.message || 'Could not load the class. Try again.'; return; }
+  const list = r.data.students || [];
+  box.innerHTML = list.map(s => `<div class="ph-row"><div class="ph-name">${esc(s.fullName)}<small>${esc(s.parentName || s.admissionNo || '')}</small></div>
+    <input type="tel" inputmode="tel" autocomplete="off" maxlength="40" data-id="${esc(s._id)}" data-orig="${esc(s.parentPhone)}" value="${esc(s.parentPhone)}" placeholder="07xx xxx xxx"
+      aria-label="Parent phone for ${esc(s.fullName)}" class="${s.parentPhone ? (looksValid(s.parentPhone) ? 'ok' : 'bad') : ''}"/></div>`).join('') || '<p class="sms-hint">No learners in this class.</p>';
+  $('phSaveBtn').hidden = !list.length;
+  phSummary();
+};
+$('phList').addEventListener('input', (e) => {
+  const i = e.target; if (!i.matches('input')) return;
+  i.className = i.value.trim() === '' ? '' : (looksValid(i.value) ? 'ok' : 'bad');
+  phSummary();
+});
+$('phSaveBtn').addEventListener('click', async () => {
+  const changed = [...document.querySelectorAll('#phList input')].filter(i => i.value.trim() !== i.dataset.orig);
+  const msg = $('phMsg');
+  if (!changed.length) { msg.hidden = false; msg.style.color = '#64748b'; msg.textContent = 'Nothing changed.'; return; }
+  const btn = $('phSaveBtn'); busy(btn, true);
+  const r = await API.post('/sms/phones', { classId: $('smsClass').value, phones: changed.map(i => ({ studentId: i.dataset.id, phone: i.value.trim() })) });
+  busy(btn, false);
+  msg.hidden = false;
+  if (!r?.ok) { msg.style.color = '#b3261e'; msg.textContent = r?.data?.message || 'Could not save. Try again.'; return; }
+  const bad = r.data.errors || [];
+  msg.style.color = bad.length ? '#b3261e' : '#1f7a45';
+  msg.textContent = `${r.data.saved} saved.` + (bad.length ? ` ${bad.length} not saved: check the red boxes.` : '');
+  await loadPhones();
+  if (bad.length) { const ids = new Set(bad.map(b => String(b.studentId))); document.querySelectorAll('#phList input').forEach(i => { if (ids.has(i.dataset.id)) i.className = 'bad'; }); }
+  $('smsPreviewCard').hidden = true;
+});
+$('smsClass').addEventListener('change', () => { loadPhones(); $('smsPreviewCard').hidden = true; });
+
+const fillEarlier = () => {
+  const cur = $('smsExam').value;
+  $('smsExam1').innerHTML = Object.keys(state.groups).filter(k => k !== cur)
+    .map(k => `<option value="${esc(k)}">${esc(state.groups[k].label)}</option>`).join('') || '<option value="">No other exam</option>';
+};
+$('smsExam').addEventListener('change', fillEarlier);
+$('smsTwo').addEventListener('change', () => { $('smsExam1Box').hidden = !$('smsTwo').checked; fillEarlier(); $('smsPreviewCard').hidden = true; });
+$('smsExam1').addEventListener('change', () => { $('smsPreviewCard').hidden = true; });
 
 const kindChanged = () => {
   const custom = $('smsKind').value === 'custom';
   $('smsExamBox').hidden = custom;
   $('smsCustomBox').hidden = !custom;
   $('smsPosBox').hidden = $('smsKind').value !== 'results';
+  $('smsTwoBox').hidden = $('smsKind').value !== 'results';
+  if ($('smsKind').value !== 'results') { $('smsTwo').checked = false; $('smsExam1Box').hidden = true; }
   $('smsPreviewCard').hidden = true;
   showErr('');
 };
 $('smsKind').addEventListener('change', kindChanged);
-['smsExam', 'smsClass', 'smsPos', 'smsText'].forEach(id => $(id).addEventListener('input', () => { $('smsPreviewCard').hidden = true; }));
+['smsExam', 'smsPos', 'smsText'].forEach(id => $(id).addEventListener('input', () => { $('smsPreviewCard').hidden = true; }));
 $('smsText').addEventListener('input', () => { $('smsCount').textContent = $('smsText').value.length; });
 
 const payload = () => {
   const kind = $('smsKind').value;
-  if (kind === 'custom') return { kind, message: $('smsText').value, classId: $('smsClass').value || undefined };
+  const cls = $('smsClass').value;
+  const classId = cls && cls !== '__all' ? cls : undefined;
+  if (kind === 'custom') return { kind, message: $('smsText').value, classId };
   const g = state.groups[$('smsExam').value];
-  return { kind, examIds: g ? g.ids : [], showPosition: $('smsPos').checked };
+  const groups = [];
+  if (kind === 'results' && $('smsTwo').checked) { const e = state.groups[$('smsExam1').value]; if (e) groups.push(e.ids); }   /* earlier exam first */
+  groups.push(g ? g.ids : []);
+  return { kind, examGroups: groups, classId, showPosition: $('smsPos').checked };
 };
 
 $('smsPreviewBtn').addEventListener('click', async () => {
   showErr('');
+  if (!$('smsClass').value) { showErr('Choose a class in step 1 (or "All classes") first.'); return; }
   const btn = $('smsPreviewBtn'); busy(btn, true);
   const r = await API.post('/sms/preview', payload());
   busy(btn, false);
