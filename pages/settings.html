@@ -56,6 +56,7 @@
       <a href="analytics.html"  class="nav-item"><i class="fas fa-chart-line"></i><span>Analytics</span></a>
       <div class="admin-only" id="adminMenu">
         <p class="nav-section-label">Administration</p>
+        <a href="sms.html"      class="nav-item"><i class="fas fa-comment-sms"></i><span>Parent SMS</span></a>
         <a href="users.html"    class="nav-item"><i class="fas fa-users-gear"></i><span>Manage Users</span></a>
         <a href="settings.html" class="nav-item active"><i class="fas fa-sliders"></i><span>Settings</span></a>
       </div>
@@ -577,7 +578,7 @@
             <div class="settings-panel-header">
               <i class="fas fa-message"></i>
               <div>
-                <h3>SMS Alerts — Africa's Talking</h3>
+                <h3>SMS Alerts — Ping Africa</h3>
                 <p>Notify parents via SMS</p>
               </div>
             </div>
@@ -626,8 +627,7 @@
 
             <div class="settings-info-banner">
               <i class="fas fa-circle-info"></i>
-              <p>SMS requires Africa's Talking credentials in your backend <code>.env</code> file.
-              Set <code>AT_API_KEY</code> and <code>AT_USERNAME</code>.</p>
+              <p>SMS needs <code>PING_API_KEY</code> on the server. To message parents, use <a href="sms.html">Parent SMS</a>.</p>
             </div>
 
           </div><!-- end panel-sms -->

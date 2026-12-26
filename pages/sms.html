@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <noscript><div style="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3261e;color:#fff;font:15px/1.4 sans-serif;padding:14px">JavaScript is switched off or blocked in this browser, so Scholar Analytics cannot load. Turn JavaScript on for this site, or open the link in Chrome.</div></noscript>
+  <script>(function(){var t=setTimeout(function(){var m='';if(typeof Auth==='undefined'&&typeof apiFetch==='undefined'){m='The app files did not start on this phone. '+(typeof window.SA_NET==='undefined'?'No app script ran at all (blocked or not downloaded). ':'')+'Tap Reload; if it repeats, open the Connection test link on the login page';}
+  if(!m)return;var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#b3261e;color:#fff;font:15px/1.4 sans-serif;padding:14px';d.textContent=m;(document.body||document.documentElement).appendChild(d);},9000);window.__saBootTimer=t;})();</script>
+  <script src="../js/guard.js"></script>
+  <title>Scholar Analytics — Parent SMS</title>
+  <link rel="stylesheet" href="../css/style.css"/>
+  <link rel="stylesheet" href="../css/dashboard.css"/>
+  <link rel="stylesheet" href="../css/students.css"/>
+  <link rel="stylesheet" href="../css/sms.css"/>
+  <link rel="stylesheet" href="../css/mobile.css"/>
+  <link rel="stylesheet" href="../vendor/fonts/fonts.css"/>
+  <link rel="stylesheet" href="../vendor/fa/css/all.min.css"/>
+</head>
+<body class="dashboard-body">
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-brand-icon"><i class="fas fa-graduation-cap"></i></div>
+      <div class="sidebar-brand-text">
+        <span class="sidebar-brand-name">Scholar</span>
+        <span class="sidebar-brand-sub">Analytics</span>
+      </div>
+      <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="sidebar-user">
+      <div class="sidebar-user-avatar" id="sidebarAvatar"></div>
+      <div class="sidebar-user-info">
+        <p class="sidebar-user-name" id="sidebarUserName">Loading...</p>
+        <p class="sidebar-user-role" id="sidebarUserRole">--</p>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <p class="nav-section-label">Main Menu</p>
+      <a href="dashboard.html"  class="nav-item"><i class="fas fa-house"></i><span>Dashboard</span></a>
+      <a href="students.html"   class="nav-item"><i class="fas fa-user-graduate"></i><span>Students</span></a>
+      <a href="classes.html"    class="nav-item"><i class="fas fa-school"></i><span>Grades</span></a>
+      <a href="subjects.html"   class="nav-item"><i class="fas fa-book-open"></i><span>Subjects</span></a>
+      <a href="exams.html"      class="nav-item"><i class="fas fa-calendar-check"></i><span>Assessments</span></a>
+      <a href="library.html" class="nav-item"><i class="fas fa-book-open-reader"></i><span>Library</span></a>
+      <p class="nav-section-label">Academic</p>
+      <a href="marks.html"      class="nav-item"><i class="fas fa-pen-to-square"></i><span>Marks Entry</span></a>
+      <a href="import.html" class="nav-item"><i class="fas fa-file-import"></i><span>Import Marks</span></a>
+      <a href="results.html"    class="nav-item"><i class="fas fa-chart-bar"></i><span>Results</span></a>
+      <a href="reports.html"    class="nav-item"><i class="fas fa-file-pdf"></i><span>Reports & PDFs</span></a>
+      <a href="schemes.html" class="nav-item"><i class="fas fa-calendar-days"></i><span>Schemes of Work</span></a>
+      <a href="lesson-plans.html" class="nav-item"><i class="fas fa-chalkboard-user"></i><span>Lesson Plans</span></a>
+      <a href="record-of-work.html" class="nav-item"><i class="fas fa-clipboard-check"></i><span>Record of Work</span></a>
+      <a href="exam-papers.html" class="nav-item"><i class="fas fa-file-pen"></i><span>Exam Papers</span></a>
+      <p class="nav-section-label">Insights</p>
+      <a href="analytics.html"  class="nav-item"><i class="fas fa-chart-line"></i><span>Analytics</span></a>
+      <div class="admin-only" id="adminMenu">
+        <p class="nav-section-label">Administration</p>
+        <a href="sms.html"      class="nav-item active"><i class="fas fa-comment-sms"></i><span>Parent SMS</span></a>
+        <a href="users.html"    class="nav-item"><i class="fas fa-users-gear"></i><span>Manage Users</span></a>
+        <a href="settings.html" class="nav-item"><i class="fas fa-sliders"></i><span>Settings</span></a>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" id="logoutBtn">
+        <i class="fas fa-arrow-right-from-bracket"></i><span>Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN AREA -->
+  <div class="main-area">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+        <div class="topbar-title">
+          <h1>Parent SMS</h1>
+          <p><i class="fas fa-house"></i> Home &rsaquo; Parent SMS</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="term-badge"><i class="fas fa-calendar"></i><span id="currentTerm">Term 1 &bull; 2024</span></div>
+        <div class="user-menu" id="userMenuWrapper">
+          <button class="user-menu-trigger" id="userMenuBtn">
+            <div class="topbar-avatar" id="topbarAvatar"></div>
+            <span id="topbarUserName">Loading...</span>
+            <i class="fas fa-chevron-down"></i>
+          </button>
+          <div class="user-dropdown" id="userDropdown">
+            <div class="dropdown-header">
+              <p id="dropdownName">--</p><p id="dropdownEmail">--</p>
+            </div>
+            <div class="dropdown-divider"></div>
+            <a href="settings.html" class="dropdown-item"><i class="fas fa-gear"></i> Settings</a>
+            <div class="dropdown-divider"></div>
+            <button class="dropdown-item dropdown-logout" id="dropdownLogout">
+              <i class="fas fa-arrow-right-from-bracket"></i> Logout
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+      <div class="sms-wrap">
+        <section class="sms-card">
+          <h2><i class="fas fa-address-book"></i> 1. Parents' phone numbers</h2>
+          <label class="sms-label" for="smsClass">Class</label>
+          <select id="smsClass" class="sms-input"><option value="">Choose a class…</option></select>
+          <p class="sms-hint" id="phSummary">Choose a class to see its learners and type each parent's number.</p>
+          <div id="phList" class="ph-list"></div>
+          <button class="btn-primary sms-btn" id="phSaveBtn" type="button" hidden>
+            <span class="sms-spin" aria-hidden="true"></span><i class="fas fa-floppy-disk"></i> Save numbers
+          </button>
+          <p class="sms-err" id="phMsg" hidden></p>
+        </section>
+
+        <section class="sms-card">
+          <h2><i class="fas fa-paper-plane"></i> 2. Message for the class</h2>
+
+          <label class="sms-label" for="smsKind">What do you want to send?</label>
+          <select id="smsKind" class="sms-input">
+            <option value="results">Exam results (mean level, % and position)</option>
+            <option value="report_ready">Report card is ready for collection</option>
+            <option value="at_risk">Below pass mark: ask parent to visit</option>
+            <option value="custom">My own notice (fees, term dates, meeting…)</option>
+          </select>
+
+          <div id="smsExamBox">
+            <label class="sms-label" for="smsExam" id="smsExamLbl">Exam</label>
+            <select id="smsExam" class="sms-input"><option value="">Loading…</option></select>
+            <label class="sms-check" id="smsTwoBox"><input type="checkbox" id="smsTwo"/> Compare with an earlier exam (both in one message)</label>
+            <div id="smsExam1Box" hidden>
+              <label class="sms-label" for="smsExam1">Earlier exam</label>
+              <select id="smsExam1" class="sms-input"></select>
+            </div>
+            <label class="sms-check" id="smsPosBox"><input type="checkbox" id="smsPos"/> Include position (e.g. 5/42)</label>
+          </div>
+
+          <div id="smsCustomBox" hidden>
+            <label class="sms-label" for="smsText">Message</label>
+            <textarea id="smsText" class="sms-input" rows="4" maxlength="480" placeholder="Dear Parent, term ends on Friday 4 April. {learner} must clear fees before reporting. - {school}"></textarea>
+            <p class="sms-hint">You can use <b>{learner}</b>, <b>{class}</b> and <b>{school}</b>. <span id="smsCount">0</span>/160 characters per SMS.</p>
+          </div>
+
+          <button class="btn-primary sms-btn" id="smsPreviewBtn" type="button">
+            <span class="sms-spin" aria-hidden="true"></span><i class="fas fa-eye"></i> Preview
+          </button>
+          <p class="sms-err" id="smsErr" role="alert" hidden></p>
+        </section>
+
+        <section class="sms-card" id="smsPreviewCard" hidden>
+          <h2><i class="fas fa-clipboard-check"></i> Check before sending</h2>
+          <div class="sms-stats">
+            <div><b id="pvRecipients">0</b><span>parents will receive it</span></div>
+            <div><b id="pvCost">0</b><span>estimated cost (KES)</span></div>
+            <div><b id="pvSegs">0</b><span>SMS units</span></div>
+          </div>
+          <p class="sms-label">This is exactly what a parent will read:</p>
+          <div class="sms-bubble" id="pvSample"></div>
+          <p class="sms-hint" id="pvLen"></p>
+          <div class="sms-warn" id="pvWarn" hidden></div>
+          <details id="pvNoPhone" hidden><summary id="pvNoPhoneTitle"></summary><ul id="pvNoPhoneList"></ul>
+            <p class="sms-hint">Fix these on the Students page (parent phone) and preview again.</p></details>
+          <button class="btn-primary sms-btn" id="smsSendBtn" type="button">
+            <span class="sms-spin" aria-hidden="true"></span><i class="fas fa-paper-plane"></i> Send now
+          </button>
+          <div class="sms-progress" id="smsProgress" hidden>
+            <div class="sms-bar"><i id="smsBarFill"></i></div>
+            <p id="smsProgressText"></p>
+          </div>
+        </section>
+
+        <section class="sms-card">
+          <h2><i class="fas fa-clock-rotate-left"></i> Sent messages</h2>
+          <div id="smsLogs"><p class="sms-hint">Loading…</p></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+<script src="../js/api.js"></script>
+<script src="../js/sms.js"></script>
+</body>
+</html>

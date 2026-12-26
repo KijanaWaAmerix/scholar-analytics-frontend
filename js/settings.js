@@ -345,7 +345,7 @@ document.getElementById('sendTestSmsBtn')?.addEventListener('click', async () =>
   if (btn) btn.disabled = false;
 
   if (!res?.ok) {
-    showToast('SMS failed. Check your AT credentials in .env', 'error');
+    showToast('SMS failed. Check PING_API_KEY and your SMS credits', 'error');
     if (result) result.innerHTML =
       `<span style="color:var(--danger);font-size:0.8rem;">Failed: ${escapeHtml(res?.data?.message || 'Check .env')}</span>`;
     return;
