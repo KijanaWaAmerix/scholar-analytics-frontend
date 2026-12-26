@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="../vendor/fonts/fonts.css"/>
   <link rel="stylesheet" href="../vendor/fa/css/all.min.css"/>
   <script src="../vendor/js/chart.umd.js"></script>
+  <style>.lvl-title{margin:0 0 6px;font-size:.82rem;font-weight:700;color:#475569;letter-spacing:.02em}</style>
 </head>
 <body class="dashboard-body">
 <div class="app-shell">
@@ -156,17 +157,24 @@
           <div class="analytics-card-header">
             <div>
               <h3 class="analytics-card-title">
-                <i class="fas fa-chart-line"></i>
+                <i class="fas fa-chart-column"></i>
                 Performance Trend
               </h3>
-              <p class="analytics-card-sub">Average score across all exams</p>
+              <p class="analytics-card-sub">Performance level reached in each exam</p>
             </div>
             <select class="analytics-select" id="trendClassFilter">
               <option value="all">All Classes</option>
             </select>
           </div>
           <div class="analytics-chart-body">
-            <canvas id="trendChart"></canvas>
+            <div id="trendJuniorBlock">
+              <p class="lvl-title">Junior School (Grades 7–9)</p>
+              <div style="position:relative;height:240px;"><canvas id="trendChart"></canvas></div>
+            </div>
+            <div id="trendPrimaryBlock" style="display:none;margin-top:16px;">
+              <p class="lvl-title">Primary School (Grades 1–6)</p>
+              <div style="position:relative;height:240px;"><canvas id="trendChartPrimary"></canvas></div>
+            </div>
           </div>
         </div>
 
@@ -202,11 +210,18 @@
                 <i class="fas fa-ranking-star"></i>
                 Class Comparison
               </h3>
-              <p class="analytics-card-sub">Average score per class</p>
+              <p class="analytics-card-sub">Performance level reached by each class</p>
             </div>
           </div>
           <div class="analytics-chart-body">
-            <canvas id="classChart"></canvas>
+            <div id="classJuniorBlock">
+              <p class="lvl-title">Junior School (Grades 7–9)</p>
+              <div style="position:relative;height:240px;"><canvas id="classChart"></canvas></div>
+            </div>
+            <div id="classPrimaryBlock" style="display:none;margin-top:16px;">
+              <p class="lvl-title">Primary School (Grades 1–6)</p>
+              <div style="position:relative;height:240px;"><canvas id="classChartPrimary"></canvas></div>
+            </div>
           </div>
         </div>
 
@@ -271,6 +286,7 @@
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <script src="../js/api.js"></script>
+<script src="../js/level-charts.js"></script>
 <script src="../js/analytics.js"></script>
 </body>
 </html>

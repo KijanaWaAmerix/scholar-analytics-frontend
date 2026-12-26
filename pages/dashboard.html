@@ -12,30 +12,31 @@
   <link rel="stylesheet" href="../css/dashboard.css"/>
   <link rel="stylesheet" href="../css/dash-page.css"/>
   <link rel="stylesheet" href="../css/mobile.css"/>
+  <link rel="stylesheet" href="../css/dash-academic.css"/>
   <link rel="stylesheet" href="../vendor/fonts/fonts.css"/>
   <link rel="stylesheet" href="../vendor/fa/css/all.min.css"/>
   <script src="../vendor/js/chart.umd.js"></script>
 
 </head>
 
-<body class="dashboard-body">
+<body class="dashboard-body theme-academic">
 <div class="app-shell">
 
   <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
-      <div class="sidebar-brand-icon"><i class="fas fa-graduation-cap"></i></div>
+      <div class="sidebar-brand-icon" aria-hidden="true"><i class="fas fa-graduation-cap"></i></div>
       <div class="sidebar-brand-text">
-        <span class="sidebar-brand-name">Scholar</span>
-        <span class="sidebar-brand-sub">Analytics</span>
+        <span class="sidebar-brand-name">Scholar Analytics</span>
+        <span class="sidebar-brand-sub" id="sidebarSchool">Academic Management</span>
       </div>
-      <button class="sidebar-close" id="sidebarClose"><i class="fas fa-times"></i></button>
+      <button class="sidebar-close" id="sidebarClose" aria-label="Close menu"><i class="fas fa-times"></i></button>
     </div>
     <div class="sidebar-user">
       <div class="sidebar-user-avatar" id="sidebarAvatar"></div>
       <div class="sidebar-user-info">
-        <p class="sidebar-user-name" id="sidebarUserName">Loading...</p>
-        <p class="sidebar-user-role" id="sidebarUserRole">--</p>
+        <p class="sidebar-user-name" id="sidebarUserName">&nbsp;</p>
+        <p class="sidebar-user-role" id="sidebarUserRole"></p>
       </div>
     </div>
     <nav class="sidebar-nav">
@@ -77,24 +78,37 @@
     <!-- TOPBAR -->
     <header class="topbar">
       <div class="topbar-left">
-        <button class="hamburger" id="hamburger"><span></span><span></span><span></span></button>
+        <button class="hamburger" id="hamburger" aria-label="Open menu"><span></span><span></span><span></span></button>
         <div class="topbar-title">
           <h1>Dashboard</h1>
           <p><i class="fas fa-house"></i> Home &rsaquo; Dashboard</p>
         </div>
       </div>
+      <form class="topbar-search" id="topSearch" role="search" autocomplete="off">
+        <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="topSearchInput" placeholder="Search learners by name or admission no." aria-label="Search learners" maxlength="60"/>
+      </form>
       <div class="topbar-right">
         <div class="term-badge">
           <i class="fas fa-calendar"></i>
-          <span id="currentTerm">--</span>
+          <span id="currentTerm"></span>
         </div>
-        <button class="topbar-icon-btn" id="refreshBtn" title="Refresh data">
+        <div class="notif" id="notifWrap">
+          <button class="topbar-icon-btn" id="notifBtn" title="Announcements" aria-label="Announcements" aria-expanded="false">
+            <i class="fas fa-bell"></i><span class="notif-badge" id="notifBadge" hidden>0</span>
+          </button>
+          <div class="notif-menu" id="notifMenu" role="menu" hidden>
+            <p class="notif-head">Announcements</p>
+            <div id="notifList"><p class="notif-empty">Nothing new.</p></div>
+          </div>
+        </div>
+        <button class="topbar-icon-btn" id="refreshBtn" title="Refresh data" aria-label="Refresh data">
           <i class="fas fa-rotate-right"></i>
         </button>
         <div class="user-menu" id="userMenuWrapper">
           <button class="user-menu-trigger" id="userMenuBtn">
             <div class="topbar-avatar" id="topbarAvatar"></div>
-            <span id="topbarUserName">Loading...</span>
+            <span id="topbarUserName"></span>
             <i class="fas fa-chevron-down"></i>
           </button>
           <div class="user-dropdown" id="userDropdown">
@@ -115,310 +129,203 @@
 
     <!-- PAGE CONTENT -->
     <main class="page-content">
+    <div class="dash-wrap">
 
-      <!-- Welcome Banner -->
-      <div class="dash-welcome-banner">
-        <div class="dash-welcome-left">
-          <div class="dash-welcome-icon">
-            <i class="fas fa-graduation-cap"></i>
-          </div>
-          <div>
-            <h2 class="dash-welcome-title" id="welcomeTitle">Good morning! 👋</h2>
-            <p class="dash-welcome-sub" id="welcomeSub">Here is what is happening at your school today.</p>
+      <!-- Error / slow-load banner -->
+      <div class="dash-alertbar" id="dashError" role="alert" hidden>
+        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+        <div><strong id="dashErrorTitle">We could not load your dashboard.</strong>
+          <span id="dashErrorText">Check your connection and try again.</span></div>
+        <button class="btn-retry" id="dashRetry" type="button"><span class="btn-spin" aria-hidden="true"></span>Retry</button>
+      </div>
+
+      <!-- Hero -->
+      <section class="hero" aria-label="Welcome">
+        <div class="hero-text">
+          <p class="hero-eyebrow" id="heroSchool">Your school</p>
+          <h2 class="hero-title" id="welcomeTitle">Welcome back</h2>
+          <p class="hero-sub" id="welcomeSub">Here is a summary of your school today.</p>
+          <div class="hero-meta">
+            <span><i class="fas fa-calendar-day"></i> <span id="todayDate"></span></span>
+            <span><i class="fas fa-layer-group"></i> <span id="heroTerm"></span></span>
           </div>
         </div>
-        <div class="dash-welcome-right">
-          <div class="dash-date-chip">
-            <i class="fas fa-calendar-day"></i>
-            <span id="todayDate">--</span>
+        <div class="hero-actions">
+          <a href="marks.html" class="btn-gold"><i class="fas fa-pen-to-square"></i> Enter Marks</a>
+          <a href="reports.html" class="btn-ghost"><i class="fas fa-file-pdf"></i> Print Reports</a>
+        </div>
+      </section>
+
+      <!-- KPI cards -->
+      <div class="kpi-grid is-loading" id="kpiGrid">
+        <article class="kpi" data-tone="navy">
+          <div class="kpi-icon"><i class="fas fa-user-graduate"></i></div>
+          <div class="kpi-body">
+            <p class="kpi-label">Total Students</p>
+            <p class="kpi-value" id="kpiStudents">0</p>
+            <p class="kpi-sub" id="kpiStudentsSub">&nbsp;</p>
           </div>
-          <a href="marks.html" class="btn-primary btn-sm">
-            <i class="fas fa-pen-to-square"></i> Enter Marks
-          </a>
+          <span class="kpi-trend flat" id="kpiStudentsTrend"></span>
+        </article>
+        <article class="kpi" data-tone="crimson" id="kpiTeachersCard">
+          <div class="kpi-icon"><i class="fas fa-chalkboard-user"></i></div>
+          <div class="kpi-body">
+            <p class="kpi-label">Teachers</p>
+            <p class="kpi-value" id="kpiTeachers">0</p>
+            <p class="kpi-sub" id="kpiTeachersSub">&nbsp;</p>
+          </div>
+        </article>
+        <article class="kpi" data-tone="blue">
+          <div class="kpi-icon"><i class="fas fa-school"></i></div>
+          <div class="kpi-body">
+            <p class="kpi-label">Classes</p>
+            <p class="kpi-value" id="kpiClasses">0</p>
+            <p class="kpi-sub" id="kpiClassesSub">&nbsp;</p>
+          </div>
+        </article>
+        <article class="kpi" data-tone="gold">
+          <div class="kpi-icon"><i class="fas fa-chart-column"></i></div>
+          <div class="kpi-body">
+            <p class="kpi-label">School Average</p>
+            <p class="kpi-value" id="kpiAverage">0</p>
+            <p class="kpi-sub" id="kpiAverageSub">&nbsp;</p>
+          </div>
+          <span class="kpi-trend flat" id="kpiAverageTrend"></span>
+        </article>
+        <article class="kpi" data-tone="green">
+          <div class="kpi-icon"><i class="fas fa-circle-check"></i></div>
+          <div class="kpi-body">
+            <p class="kpi-label">Pass Rate</p>
+            <p class="kpi-value" id="kpiPassRate">0</p>
+            <p class="kpi-sub" id="kpiPassSub">&nbsp;</p>
+          </div>
+          <span class="kpi-trend flat" id="kpiPassTrend"></span>
+        </article>
+        <article class="kpi" data-tone="teal">
+          <div class="kpi-icon"><i class="fas fa-user-check"></i></div>
+          <div class="kpi-body">
+            <p class="kpi-label">Active Learners</p>
+            <p class="kpi-value" id="kpiActive">0</p>
+            <p class="kpi-sub" id="kpiActiveSub">&nbsp;</p>
+          </div>
+        </article>
+      </div>
+
+      <!-- Charts row 1 -->
+      <div class="dash-row dash-row-2-1">
+        <section class="card" aria-labelledby="ttl-trend">
+          <header class="card-head">
+            <div>
+              <h3 class="card-title" id="ttl-trend">Performance by Exam</h3>
+              <p class="card-sub">Level reached by the school average in each exam</p>
+            </div>
+            <select class="dash-select" id="trendClassFilter" aria-label="Filter by class"><option value="all">All Classes</option></select>
+          </header>
+          <div class="card-body">
+            <div id="trendJuniorBlock">
+              <p class="lvl-title">Junior School (Grades 7–9)</p>
+              <div class="chart-box"><canvas id="performanceTrendChart" role="img" aria-label="Bar chart: junior school average performance level for each exam"></canvas></div>
+            </div>
+            <div id="trendPrimaryBlock" hidden>
+              <p class="lvl-title">Primary School (Grades 1–6)</p>
+              <div class="chart-box"><canvas id="performanceTrendChartPrimary" role="img" aria-label="Bar chart: primary school average performance level for each exam"></canvas></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="ttl-gender">
+          <header class="card-head">
+            <div>
+              <h3 class="card-title" id="ttl-gender">Learners by Gender</h3>
+              <p class="card-sub">All enrolled learners</p>
+            </div>
+          </header>
+          <div class="card-body">
+            <div class="chart-box chart-box-sm"><canvas id="genderChart" role="img" aria-label="Doughnut chart of learners by gender"></canvas></div>
+            <div class="legend" id="genderLegend"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Charts row 2 -->
+      <div class="dash-row dash-row-1-1">
+        <section class="card" aria-labelledby="ttl-subj">
+          <header class="card-head">
+            <div>
+              <h3 class="card-title" id="ttl-subj">Subject Performance</h3>
+              <p class="card-sub" id="subjectChartSub">Level reached in each learning area</p>
+            </div>
+            <select class="dash-select" id="subjectClassFilter" aria-label="Choose class"></select>
+          </header>
+          <div class="card-body">
+            <div class="chart-box"><canvas id="subjectPerfChart" role="img" aria-label="Bar chart: performance level reached in each learning area"></canvas></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="ttl-grade">
+          <header class="card-head">
+            <div>
+              <h3 class="card-title" id="ttl-grade">Grade Distribution</h3>
+              <p class="card-sub">How learners spread across the 8 KJSEA grades</p>
+            </div>
+          </header>
+          <div class="card-body grade-body">
+            <div class="chart-box chart-box-sm"><canvas id="gradeDistChart" role="img" aria-label="Doughnut chart of KJSEA grades EE1 to BE2"></canvas></div>
+            <div class="legend" id="gradeDistLegend"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Table + side column -->
+      <div class="dash-row dash-row-2-1">
+        <section class="card" aria-labelledby="ttl-learners">
+          <header class="card-head">
+            <div>
+              <h3 class="card-title" id="ttl-learners">Newest Learners</h3>
+              <p class="card-sub">The latest additions to your school</p>
+            </div>
+            <a href="students.html" class="card-link">View all learners <i class="fas fa-arrow-right"></i></a>
+          </header>
+          <div class="table-wrap">
+            <table class="acad-table">
+              <thead><tr><th>Learner</th><th>Class</th><th>Gender</th><th>Status</th></tr></thead>
+              <tbody id="learnersBody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="side-col">
+          <section class="card" aria-labelledby="ttl-ann">
+            <header class="card-head"><div><h3 class="card-title" id="ttl-ann">Announcements</h3><p class="card-sub">Messages from Scholar Analytics</p></div></header>
+            <div class="card-body list-body" id="announceList"></div>
+          </section>
+
+          <section class="card" id="alertsCard" aria-labelledby="ttl-attn">
+            <header class="card-head">
+              <div><h3 class="card-title" id="ttl-attn">Needs Attention</h3><p class="card-sub">Learners scoring below 41%</p></div>
+              <span class="count-pill" id="alertCount">0</span>
+            </header>
+            <div class="card-body list-body" id="needsAttentionList"></div>
+            <div id="alertsList" hidden></div>
+          </section>
+
+          <section class="card" aria-labelledby="ttl-quick">
+            <header class="card-head"><div><h3 class="card-title" id="ttl-quick">Quick Actions</h3></div></header>
+            <div class="card-body">
+              <div class="quick-grid">
+                <a href="students.html" class="quick"><i class="fas fa-user-plus"></i><span>Add Student</span></a>
+                <a href="marks.html" class="quick"><i class="fas fa-pen-to-square"></i><span>Enter Marks</span></a>
+                <a href="reports.html" class="quick"><i class="fas fa-file-pdf"></i><span>Print Reports</span></a>
+                <a href="import.html" class="quick"><i class="fas fa-file-import"></i><span>Import Data</span></a>
+                <a href="exams.html" class="quick"><i class="fas fa-calendar-check"></i><span>Manage Exams</span></a>
+                <a href="analytics.html" class="quick"><i class="fas fa-chart-column"></i><span>Analytics</span></a>
+              </div>
+            </div>
+          </section>
         </div>
       </div>
 
-      <!-- KPI CARDS -->
-      <div class="dash-kpi-grid">
-
-        <div class="dash-kpi-card" data-color="blue">
-          <div class="dash-kpi-icon">
-            <i class="fas fa-user-graduate"></i>
-          </div>
-          <div class="dash-kpi-info">
-            <p class="dash-kpi-label">Total Students</p>
-            <div class="dash-kpi-row">
-              <span class="dash-kpi-value" id="kpiStudents">--</span>
-              <span class="dash-kpi-trend flat" id="kpiStudentsTrend"></span>
-            </div>
-            <p class="dash-kpi-sub" id="kpiStudentsSub">--</p>
-          </div>
-          <div class="dash-kpi-bar">
-            <canvas id="sparkStudents" width="80" height="36"
-              role="img" aria-label="Student count trend">Trend data</canvas>
-          </div>
-        </div>
-
-        <div class="dash-kpi-card" data-color="green">
-          <div class="dash-kpi-icon">
-            <i class="fas fa-chart-line"></i>
-          </div>
-          <div class="dash-kpi-info">
-            <p class="dash-kpi-label">School Average</p>
-            <div class="dash-kpi-row">
-              <span class="dash-kpi-value" id="kpiAverage">--</span>
-              <span class="dash-kpi-trend flat" id="kpiAverageTrend"></span>
-            </div>
-            <p class="dash-kpi-sub" id="kpiAverageSub">--</p>
-          </div>
-          <div class="dash-kpi-bar">
-            <canvas id="sparkAverage" width="80" height="36"
-              role="img" aria-label="Average score trend">Trend data</canvas>
-          </div>
-        </div>
-
-        <div class="dash-kpi-card" data-color="purple">
-          <div class="dash-kpi-icon">
-            <i class="fas fa-circle-check"></i>
-          </div>
-          <div class="dash-kpi-info">
-            <p class="dash-kpi-label">Pass Rate</p>
-            <div class="dash-kpi-row">
-              <span class="dash-kpi-value" id="kpiPassRate">--</span>
-              <span class="dash-kpi-trend flat" id="kpiPassTrend"></span>
-            </div>
-            <p class="dash-kpi-sub" id="kpiPassSub">--</p>
-          </div>
-          <div class="dash-kpi-bar">
-            <canvas id="sparkPassRate" width="80" height="36"
-              role="img" aria-label="Pass rate trend">Trend data</canvas>
-          </div>
-        </div>
-
-        <div class="dash-kpi-card" data-color="orange">
-          <div class="dash-kpi-icon">
-            <i class="fas fa-trophy"></i>
-          </div>
-          <div class="dash-kpi-info">
-            <p class="dash-kpi-label">Top KJSEA Points</p>
-            <div class="dash-kpi-row">
-              <span class="dash-kpi-value" id="kpiTopPoints">--</span>
-              <span class="dash-kpi-trend flat" id="kpiPointsTrend">
-                <i class="fas fa-minus"></i> /72
-              </span>
-            </div>
-            <p class="dash-kpi-sub" id="kpiTopStudent">Best performing learner</p>
-          </div>
-          <div class="dash-kpi-bar">
-            <canvas id="sparkPoints" width="80" height="36"
-              role="img" aria-label="Top points trend">Trend data</canvas>
-          </div>
-        </div>
-
-      </div><!-- end kpi grid -->
-
-      <!-- MAIN CONTENT GRID -->
-      <div class="dash-content-grid">
-
-        <!-- LEFT COLUMN -->
-        <div class="dash-left-col">
-
-          <!-- Performance Trend Chart -->
-          <div class="dash-card">
-            <div class="dash-card-header">
-              <div>
-                <h3 class="dash-card-title">
-                  <i class="fas fa-chart-line"></i>
-                  Performance Trend
-                </h3>
-                <p class="dash-card-sub">School average across all exams this year</p>
-              </div>
-              <div class="dash-card-actions">
-                <select class="dash-select" id="trendClassFilter">
-                  <option value="all">All Classes</option>
-                </select>
-              </div>
-            </div>
-            <div class="dash-card-body">
-              <div class="dash-chart-legend">
-                <span class="dash-legend-item">
-                  <span style="background:#1a5276;"></span> Term 1
-                </span>
-                <span class="dash-legend-item">
-                  <span style="background:#2ecc71;"></span> Term 2
-                </span>
-                <span class="dash-legend-item">
-                  <span style="background:#e67e22;"></span> Term 3
-                </span>
-              </div>
-              <div style="position:relative;height:260px;">
-                <canvas id="performanceTrendChart"
-                  role="img"
-                  aria-label="Line chart showing school average performance across Opener, Midterm and Endterm for Terms 1-3">
-                  Performance trend data across all terms.
-                </canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Subject Performance Chart -->
-          <div class="dash-card">
-            <div class="dash-card-header">
-              <div>
-                <h3 class="dash-card-title">
-                  <i class="fas fa-book-open"></i>
-                  Subject Performance
-                </h3>
-                <p class="dash-card-sub" id="subjectChartSub">Average score per learning area</p>
-              </div>
-              <div class="dash-card-actions">
-                <select class="dash-select" id="subjectClassFilter"></select>
-              </div>
-            </div>
-            <div class="dash-card-body">
-              <div style="position:relative;height:240px;">
-                <canvas id="subjectPerfChart"
-                  role="img"
-                  aria-label="Horizontal bar chart showing average scores per CBC learning area">
-                  Subject performance data by learning area.
-                </canvas>
-              </div>
-            </div>
-          </div>
-
-          <!-- Grade Distribution -->
-          <div class="dash-card">
-            <div class="dash-card-header">
-              <div>
-                <h3 class="dash-card-title">
-                  <i class="fas fa-chart-pie"></i>
-                  KJSEA Grade Distribution
-                </h3>
-                <p class="dash-card-sub">How learners are distributed across all 8 grades</p>
-              </div>
-            </div>
-            <div class="dash-card-body" style="display:flex;align-items:center;gap:24px;">
-              <div style="position:relative;width:200px;height:200px;flex-shrink:0;">
-                <canvas id="gradeDistChart"
-                  role="img"
-                  aria-label="Doughnut chart showing distribution of KJSEA grades from EE1 to BE2">
-                  Grade distribution data.
-                </canvas>
-              </div>
-              <div class="dash-grade-legend" id="gradeDistLegend"></div>
-            </div>
-          </div>
-
-        </div><!-- end left col -->
-
-        <!-- RIGHT COLUMN -->
-        <div class="dash-right-col">
-
-          <!-- Alerts -->
-          <div class="dash-card" id="alertsCard">
-            <div class="dash-card-header">
-              <div>
-                <h3 class="dash-card-title">
-                  <i class="fas fa-bell"></i> Alerts
-                </h3>
-                <p class="dash-card-sub">Needs your attention</p>
-              </div>
-              <span class="dash-badge-count" id="alertCount">0</span>
-            </div>
-            <div class="dash-card-body" id="alertsList" style="display:flex;flex-direction:column;gap:8px;padding:14px 18px;">
-              <!-- Injected by JS -->
-            </div>
-          </div>
-
-          <!-- Top Performers -->
-          <div class="dash-card">
-            <div class="dash-card-header">
-              <div>
-                <h3 class="dash-card-title">
-                  <i class="fas fa-trophy"></i> Top Performers
-                </h3>
-                <p class="dash-card-sub">Highest KJSEA points this term</p>
-              </div>
-              <a href="results.html" class="dash-view-all">View all</a>
-            </div>
-            <div class="dash-card-body" id="topPerformersList" style="padding:0;">
-              <!-- Injected by JS -->
-            </div>
-          </div>
-
-          <!-- Quick Actions -->
-          <div class="dash-card">
-            <div class="dash-card-header">
-              <div>
-                <h3 class="dash-card-title">
-                  <i class="fas fa-bolt"></i> Quick Actions
-                </h3>
-              </div>
-            </div>
-            <div class="dash-card-body">
-              <div class="dash-quick-actions">
-                <a href="students.html" class="dash-quick-btn">
-                  <i class="fas fa-user-plus"></i>
-                  <span>Add Student</span>
-                </a>
-                <a href="marks.html" class="dash-quick-btn">
-                  <i class="fas fa-pen-to-square"></i>
-                  <span>Enter Marks</span>
-                </a>
-                <a href="reports.html" class="dash-quick-btn">
-                  <i class="fas fa-file-pdf"></i>
-                  <span>Print Reports</span>
-                </a>
-                <a href="results.html" class="dash-quick-btn">
-                  <i class="fas fa-chart-bar"></i>
-                  <span>View Results</span>
-                </a>
-                <a href="exams.html" class="dash-quick-btn">
-                  <i class="fas fa-calendar-check"></i>
-                  <span>Manage Exams</span>
-                </a>
-                <a href="analytics.html" class="dash-quick-btn">
-                  <i class="fas fa-chart-line"></i>
-                  <span>Analytics</span>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Needs Attention -->
-          <div class="dash-card">
-            <div class="dash-card-header">
-              <div>
-                <h3 class="dash-card-title">
-                  <i class="fas fa-circle-exclamation"></i> Needs Attention
-                </h3>
-                <p class="dash-card-sub">Learners scoring below 41%</p>
-              </div>
-              <a href="results.html" class="dash-view-all">View all</a>
-            </div>
-            <div class="dash-card-body" id="needsAttentionList" style="padding:0;">
-              <!-- Injected by JS -->
-            </div>
-          </div>
-
-          <!-- Recent Activity -->
-          <div class="dash-card">
-            <div class="dash-card-header">
-              <div>
-                <h3 class="dash-card-title">
-                  <i class="fas fa-clock-rotate-left"></i> Recent Activity
-                </h3>
-              </div>
-            </div>
-            <div class="dash-card-body" id="activityFeed" style="display:flex;flex-direction:column;gap:0;padding:0;">
-              <!-- Injected by JS -->
-            </div>
-          </div>
-
-        </div><!-- end right col -->
-
-      </div><!-- end content grid -->
-
+    </div>
     </main>
   </div><!-- end main area -->
 </div><!-- end app-shell -->
@@ -426,6 +333,7 @@
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
 <script src="../js/api.js"></script>
+<script src="../js/level-charts.js"></script>
 <script src="../js/dashboard.js"></script>
 </body>
 </html>

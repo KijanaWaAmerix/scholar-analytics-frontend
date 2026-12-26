@@ -1193,6 +1193,9 @@ document.getElementById('seedStudentsBtn')?.addEventListener('click', async () =
 ══════════════════════════════════════════════════════════ */
 const init = async () => {
   await loadClasses();
+  /* the dashboard search box links here as students.html?search=name */
+  const q = (new URLSearchParams(location.search).get('search') || '').trim().slice(0, 60);
+  if (q) { state.filters.search = q; if (el.searchInput) el.searchInput.value = q; }
   await loadStudents(1);
 };
 

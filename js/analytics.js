@@ -15,6 +15,9 @@ let trendChartInst   = null;
 let gradeChartInst   = null;
 let classChartInst   = null;
 let subjectChartInst = null;
+let trendPrimaryInst = null;
+let classPrimaryInst = null;
+let classList       = [];
 
 const destroyChart = (inst) => { if (inst) inst.destroy(); };
 
@@ -45,6 +48,7 @@ const loadDropdowns = async () => {
   ]);
 
   const classes = classRes?.data?.classes || [];
+  classList = classes;
   const exams   = examRes?.data?.exams   || [];
 
   /* Populate all class dropdowns */
@@ -92,54 +96,41 @@ const loadOverview = async () => {
 /* ══════════════════════════════════════════════════════════
    TREND CHART
 ══════════════════════════════════════════════════════════ */
+const drawLevelBars = (canvasId, oldInst, items, band, opts) => {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return null;
+  destroyChart(oldInst);
+  if (!items.length) {
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.font = '13px DM Sans, sans-serif'; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
+    ctx.fillText('No results yet', canvas.width / 2, canvas.height / 2);
+    return null;
+  }
+  return new Chart(canvas, LevelCharts.config(items, band, opts));
+};
+
 const loadTrendChart = async (classId = 'all') => {
-  const url    = `/analytics/trend${classId !== 'all' ? `?classId=${classId}` : ''}`;
-  const result = await API.get(url);
-  if (!result?.ok || !result.data.trend?.length) return;
+  const jBlock = document.getElementById('trendJuniorBlock');
+  const pBlock = document.getElementById('trendPrimaryBlock');
+  const toItems = (r) => (r?.ok ? (r.data.trend || []) : []).map(t => ({ label: t.label, avg: t.avg }));
 
-  const { trend } = result.data;
-  const canvas    = document.getElementById('trendChart');
-  if (!canvas) return;
-
-  destroyChart(trendChartInst);
-
-  trendChartInst = new Chart(canvas, {
-    type: 'line',
-    data: {
-      labels  : trend.map(t => t.label),
-      datasets: [{
-        label          : 'Average Score',
-        data           : trend.map(t => t.avg),
-        borderColor    : '#1a5276',
-        backgroundColor: 'rgba(26,82,118,0.08)',
-        borderWidth    : 2.5,
-        pointRadius    : 5,
-        pointBackgroundColor: '#1a5276',
-        fill           : true,
-        tension        : 0.4,
-      }],
-    },
-    options: {
-      responsive         : true,
-      maintainAspectRatio: false,
-      interaction        : { mode:'index', intersect:false },
-      plugins: {
-        legend : { display:false },
-        tooltip: {
-          backgroundColor: '#0a2540',
-          callbacks: { label: ctx => ` Average: ${ctx.parsed.y}%` },
-        },
-      },
-      scales: {
-        x: { grid:{ color:'rgba(209,220,235,0.4)' }, ticks:{ font:{size:11}, color:'#718096' } },
-        y: {
-          min: 0, max: 100,
-          grid : { color:'rgba(209,220,235,0.4)' },
-          ticks: { font:{size:11}, color:'#718096', callback: v => v + '%' },
-        },
-      },
-    },
-  });
+  let junior = null, primary = null;
+  if (classId !== 'all') {
+    const cls  = classList.find(c => c._id === classId);
+    const band = LevelCharts.bandOfGrade(cls ? cls.grade : 7);
+    const items = toItems(await API.get(`/analytics/trend?classId=${classId}`));
+    if (band === 'primary') primary = items; else junior = items;
+  } else {
+    const [j, p] = await Promise.all([API.get('/analytics/trend?level=junior'), API.get('/analytics/trend?level=primary')]);
+    if (j?.ok && j.data.level === undefined) { junior = toItems(j); }          /* older server: one combined chart */
+    else { junior = toItems(j); primary = toItems(p); }
+  }
+  const showP = primary !== null && primary.length > 0;
+  if (jBlock) jBlock.style.display = junior !== null ? '' : 'none';
+  if (pBlock) pBlock.style.display = showP ? '' : 'none';
+  if (junior !== null) trendChartInst  = drawLevelBars('trendChart', trendChartInst, junior, 'junior', { titles: junior.map(i => i.label) });
+  if (showP)           trendPrimaryInst = drawLevelBars('trendChartPrimary', trendPrimaryInst, primary, 'primary', { titles: primary.map(i => i.label) });
 };
 
 /* ══════════════════════════════════════════════════════════
@@ -212,48 +203,17 @@ const loadClassChart = async (examId) => {
   const result = await API.get(`/analytics/class-comparison?examId=${examId}`);
   if (!result?.ok || !result.data.comparison?.length) return;
 
-  const { comparison } = result.data;
-  const canvas          = document.getElementById('classChart');
-  if (!canvas) return;
+  const comparison = result.data.comparison;
+  const mk = (c) => ({ label: c.className, avg: c.avg, extra: `Pass rate: ${c.passRate}%` });
+  const junior  = comparison.filter(c => LevelCharts.bandOfGrade(c.grade) === 'junior').map(mk);
+  const primary = comparison.filter(c => LevelCharts.bandOfGrade(c.grade) === 'primary').map(mk);
 
-  destroyChart(classChartInst);
-
-  classChartInst = new Chart(canvas, {
-    type: 'bar',
-    data: {
-      labels  : comparison.map(c => c.className),
-      datasets: [{
-        label          : 'Average Score',
-        data           : comparison.map(c => c.avg),
-        backgroundColor: comparison.map(c => getBarColour(c.avg)),
-        borderRadius   : 6,
-        borderSkipped  : false,
-      }],
-    },
-    options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: {
-        legend : { display:false },
-        tooltip: {
-          backgroundColor: '#0a2540',
-          callbacks: {
-            label: ctx => [
-              ` Average: ${ctx.parsed.y}%`,
-              ` Pass Rate: ${comparison[ctx.dataIndex].passRate}%`,
-            ],
-          },
-        },
-      },
-      scales: {
-        x: { grid:{ display:false }, ticks:{ font:{size:11}, color:'#4a5568' } },
-        y: {
-          min:0, max:100,
-          grid : { color:'rgba(209,220,235,0.4)' },
-          ticks: { font:{size:11}, color:'#718096', callback: v => v + '%' },
-        },
-      },
-    },
-  });
+  const jBlock = document.getElementById('classJuniorBlock');
+  const pBlock = document.getElementById('classPrimaryBlock');
+  if (jBlock) jBlock.style.display = (junior.length || !primary.length) ? '' : 'none';
+  if (pBlock) pBlock.style.display = primary.length ? '' : 'none';
+  classChartInst   = drawLevelBars('classChart', classChartInst, junior, 'junior', {});
+  if (primary.length) classPrimaryInst = drawLevelBars('classChartPrimary', classPrimaryInst, primary, 'primary', {});
 };
 
 /* ══════════════════════════════════════════════════════════
@@ -271,41 +231,11 @@ const loadSubjectChart = async (classId, examId) => {
 
   destroyChart(subjectChartInst);
 
-  subjectChartInst = new Chart(canvas, {
-    type: 'bar',
-    data: {
-      labels  : performance.map(s => s.code),
-      datasets: [{
-        label          : 'Average Score',
-        data           : performance.map(s => s.avg),
-        backgroundColor: performance.map(s => getBarColour(s.avg)),
-        borderRadius   : 5,
-        borderSkipped  : false,
-      }],
-    },
-    options: {
-      indexAxis  : 'y',
-      responsive : true, maintainAspectRatio: false,
-      plugins: {
-        legend : { display:false },
-        tooltip: {
-          backgroundColor: '#0a2540',
-          callbacks: {
-            title: (ctx) => performance[ctx[0].dataIndex].subjectName,
-            label: ctx => ` Average: ${ctx.parsed.x}%`,
-          },
-        },
-      },
-      scales: {
-        x: {
-          min:0, max:100,
-          grid : { color:'rgba(209,220,235,0.4)' },
-          ticks: { font:{size:11}, color:'#718096', callback: v => v + '%' },
-        },
-        y: { grid:{ display:false }, ticks:{ font:{size:11}, color:'#4a5568' } },
-      },
-    },
-  });
+  const cls  = classList.find(c => c._id === classId);
+  const band = LevelCharts.bandOfGrade(cls ? cls.grade : 7);
+  subjectChartInst = new Chart(canvas, LevelCharts.config(
+    performance.map(x => ({ label: x.code, avg: x.avg })), band,
+    { horizontal: true, titles: performance.map(x => x.subjectName) }));
 };
 
 /* ══════════════════════════════════════════════════════════
