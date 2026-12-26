@@ -92,12 +92,8 @@ const initWelcome = () => {
 };
 
 const initTermBadge = () => {
-  const ex = state.latestExam;
-  const year = ex?.year
-    || (ex && (ex.date || ex.createdAt) ? new Date(ex.date || ex.createdAt).getFullYear() : null)
-    || new Date().getFullYear();
-  const label = ex?.term ? `Term ${ex.term} • ${year}` : String(year);
-  setText('currentTerm', label); setText('heroTerm', label);
+  /* the term and year entered in Settings; api.js draws and refreshes it */
+  if (window.paintTermBadge) window.paintTermBadge();
 };
 
 /* ══════════════════════════════════════════════════════════
