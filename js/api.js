@@ -517,13 +517,27 @@ const initSidebar = (user) => {
       ['admin', 'superadmin'].includes(user?.role) ? 'block' : 'none';
   }
 
-  const school = Auth.getSchool();
-  const currentTermEl = document.getElementById('currentTerm');
-  if (currentTermEl && school) {
-    /* the saved year/term live under school.academic; fall back to this year, never a fixed one */
-    const term = school.academic?.currentTerm || school.currentTerm || 1;
-    const year = school.academic?.currentYear || school.currentYear || new Date().getFullYear();
-    currentTermEl.textContent = `Term ${term} • ${year}`;
+  /* Top-right term badge: the term and year the admin entered in Settings.
+     Drawn from the saved copy at once, then refreshed from the server. */
+  const paintTerm = () => {
+    const el = document.getElementById('currentTerm');
+    if (!el) return;
+    const a = Auth.getSchool()?.academic;
+    el.textContent = (a && a.currentTerm && a.currentYear)
+      ? `Term ${a.currentTerm} \u2022 ${a.currentYear}` : '';
+    document.querySelectorAll('#heroTerm').forEach(h => { h.textContent = el.textContent; });
+  };
+  window.paintTermBadge = paintTerm;
+  paintTerm();
+  if (Auth.getSchool() && user?.role !== 'superadmin' && !localStorage.getItem('sa_viewing')) {
+    API.get('/settings').then(r => {
+      const a = r?.ok && r.data?.school?.academic;
+      if (!a) return;
+      const sch = Auth.getSchool() || {};
+      sch.academic = { ...(sch.academic || {}), ...a };
+      localStorage.setItem('sa_school', JSON.stringify(sch));
+      paintTerm();
+    }).catch(() => {});
   }
 
   /* Sidebar toggle */
