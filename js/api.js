@@ -662,8 +662,12 @@ const Skeleton = {
    NO SERVICE WORKER — remove any old one still on this device
 ══════════════════════════════════════════════════════════ */
 if ('serviceWorker' in navigator) {
+  /* the only worker allowed is the small Marks Entry one (marks-sw.js, offline marks) */
   navigator.serviceWorker.getRegistrations()
-    .then(regs => regs.forEach(r => r.unregister()))
+    .then(regs => regs.forEach(r => {
+      const u = (r.active || r.waiting || r.installing)?.scriptURL || '';
+      if (!/\/marks-sw\.js$/.test(u)) r.unregister();
+    }))
     .catch(() => {});
   if (window.caches) {
     caches.keys()
