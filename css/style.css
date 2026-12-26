@@ -1995,3 +1995,7 @@ td.th-actions { text-align: center; }
   .modal               { border-radius: var(--radius-lg); }
   .login-card          { padding: 28px 20px; }
 }
+
+/* Exam Papers is hidden from the menu until further notice.
+   To bring it back: delete this rule (the page itself and its data are untouched). */
+.nav-item[href="exam-papers.html"] { display: none !important; }
