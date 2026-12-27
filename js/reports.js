@@ -671,11 +671,24 @@ const hideLegacyControls = () => {
   if (el.examFieldWrap)     el.examFieldWrap.style.display     = 'flex';
 };
 
+/* After "Promote learners" last year's classes are archived: a tick box brings them back for old reports */
+let showOldClasses = false;
+const ensureOldToggle = () => {
+  if (!el.rptClass || document.getElementById('rptOldToggle')) return;
+  const w = document.createElement('label');
+  w.id = 'rptOldToggle';
+  w.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.8rem;color:#475569;cursor:pointer;min-height:36px;';
+  w.innerHTML = '<input type="checkbox" style="width:18px;height:18px"/> Show last year\'s classes (for old reports)';
+  w.querySelector('input').addEventListener('change', (e) => { showOldClasses = e.target.checked; loadClasses(); });
+  el.rptClass.insertAdjacentElement('afterend', w);
+};
+
 const loadClasses = async () => {
-  const result = await API.get('/classes');
+  ensureOldToggle();
+  const result = await API.get(showOldClasses ? '/classes?archived=1' : '/classes');
   if (!result?.ok) return;
 
-  state.classes = result.data.classes || [];
+  state.classes = (result.data.classes || []).filter(c => showOldClasses ? c.isActive === false : true);
 
   const whole = gradeGroups()
     .filter(([, list]) => list.length > 1)

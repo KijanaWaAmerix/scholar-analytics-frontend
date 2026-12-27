@@ -21,7 +21,10 @@ const state = {
   deleteId  : null,
   importing : [],
   importClassId: '',
+  admin     : ['admin', 'superadmin'].includes(user.role),
+  managed   : new Set(),      /* classes this person is class teacher of (admin: every class) */
 };
+const canManage = (classId) => state.admin || state.managed.has(String(classId));
 
 /* ══════════════════════════════════════════════════════════
    DOM REFS
@@ -59,6 +62,16 @@ const loadClasses = async () => {
 
   state.classes = result.data.classes || [];
 
+  /* which classes may this person manage? (administrator: all; class teacher: the classes assigned to them) */
+  if (state.admin) state.classes.forEach(c => state.managed.add(String(c._id)));
+  else {
+    const mine = await API.get('/classes/mine');
+    (mine?.data?.classes || []).forEach(c => state.managed.add(String(c._id)));
+  }
+  const manageable = state.classes.filter(c => canManage(c._id));
+  if (el.addBtn && !manageable.length) el.addBtn.style.display = 'none';        /* ordinary teachers cannot add learners */
+  if (el.importBtn && !state.admin) el.importBtn.style.display = 'none';
+
   /* Populate filter dropdown */
   const filterSel = el.filterClass;
   if (filterSel) {
@@ -72,7 +85,7 @@ const loadClasses = async () => {
   const modalSel = document.getElementById('studentClass');
   if (modalSel) {
     modalSel.innerHTML = '<option value="">-- Select Class --</option>' +
-      state.classes.map(c =>
+      manageable.map(c =>
         `<option value="${c._id}">${escapeHtml(c.name)}</option>`
       ).join('');
   }
@@ -241,8 +254,10 @@ const renderTable = () => {
 
         <!-- Parent -->
         <td>
-          <div style="font-size:var(--text-sm);font-weight:600;color:var(--text-dark);">${s.parentName || '—'}</div>
-          <div style="font-size:var(--text-xs);color:var(--text-soft);">${s.parentContact || ''}</div>
+          ${canManage(s.class?._id)
+            ? `<div style="font-size:var(--text-sm);font-weight:600;color:var(--text-dark);">${escapeHtml(s.parentName || '—')}</div>
+               <div style="font-size:var(--text-xs);color:var(--text-soft);">${escapeHtml(s.parentPhone || s.parentContact || '')}</div>`
+            : `<span style="font-size:var(--text-xs);color:var(--text-light);"><i class="fas fa-lock"></i> Class teacher only</span>`}
         </td>
 
         <!-- Status -->
@@ -255,8 +270,8 @@ const renderTable = () => {
 
         <!-- Actions -->
         <td class="th-actions">
-          <button class="action-btn edit"   onclick="openEdit('${s._id}')" title="Edit"><i class="fas fa-pen"></i></button>
-          <button class="action-btn delete" onclick="openDelete('${escapeHtml(s._id)}','${escapeHtml(String(s.fullName).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')  " title="Delete"><i class="fas fa-trash"></i></button>
+          ${canManage(s.class?._id) ? `<button class="action-btn edit"   onclick="openEdit('${s._id}')" title="Edit"><i class="fas fa-pen"></i></button>` : ''}
+          ${canManage(s.class?._id) ? `<button class="action-btn delete" onclick="openDelete('${escapeHtml(s._id)}','${escapeHtml(String(s.fullName).replace(/\\/g,'\\\\').replace(/'/g,"\\'"))}')  " title="Delete"><i class="fas fa-trash"></i></button>` : ''}
         </td>
 
       </tr>`;
@@ -389,7 +404,7 @@ window.openEdit = async (id) => {
   set('studentAssessmentNo',s.assessmentNo);
   set('studentClass',       s.class?._id || '');
   set('studentParentName',  s.parentName);
-  set('studentParentPhone', s.parentContact);
+  set('studentParentPhone', s.parentPhone || s.parentContact);
 
   const statusEl = document.getElementById('studentStatus');
   if (statusEl) statusEl.value = s.isActive ? 'active' : 'inactive';
