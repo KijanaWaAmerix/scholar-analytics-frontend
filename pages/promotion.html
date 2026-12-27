@@ -146,6 +146,24 @@
           <button class="sms-btn-o" id="prCompBtn" type="button" style="margin:0"><i class="fas fa-print"></i> Show &amp; print list</button></div>
           <div id="prComp"></div>
         </section>
+
+        <section class="sms-card" id="prPurgeCard">
+          <h2><i class="fas fa-trash-can"></i> Delete completed learners</h2>
+          <p class="sms-hint" style="margin:0 0 8px">To free space after a class has completed (for example Grade 9). It deletes the learners, their marks and report cards, and the old class with its exams and subjects. <b>This cannot be undone.</b> Download what you need first.</p>
+          <div class="pr-row"><input id="prPurgeYear" class="sms-input" inputmode="numeric" maxlength="4" placeholder="Year they completed, e.g. 2026"/>
+          <button class="sms-btn-o" id="prPurgeCheck" type="button" style="margin:0"><i class="fas fa-magnifying-glass"></i> Check</button></div>
+          <div id="prPurgeInfo"></div>
+          <div id="prPurgeSteps" hidden>
+            <p class="sms-hint" style="margin-top:12px"><b>Step 1.</b> Download the record. Print the class list too, and make the report cards on the Reports page if you want them.</p>
+            <button class="sms-btn-o" id="prPurgeDl" type="button" style="margin:0 8px 0 0"><i class="fas fa-file-csv"></i> Download all marks (file for Excel)</button>
+            <label class="sms-check"><input type="checkbox" id="prPurgeGot"/> I have downloaded everything I need</label>
+            <label class="sms-check"><input type="checkbox" id="prPurgeBackup"/> A backup of the database was taken</label>
+            <label class="sms-label" for="prPurgeType">Type <b id="prPurgePhrase">DELETE 2026</b> to confirm</label>
+            <input id="prPurgeType" class="sms-input" autocomplete="off" autocapitalize="characters"/>
+            <button class="btn-primary sms-btn" id="prPurgeGo" type="button" disabled style="background:#b3261e"><span class="sms-spin" aria-hidden="true"></span><i class="fas fa-trash-can"></i> Delete for good</button>
+            <p class="sms-err" id="prPurgeErr" hidden></p>
+          </div>
+        </section>
       </div>
     </main>
   </div>
