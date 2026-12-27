@@ -519,14 +519,14 @@ const initSidebar = (user) => {
   }
 
   /* A class teacher gets a "Parent phones" link (admins already have it under Administration) */
-  if (user?.role === 'teacher' && !document.querySelector('.nav-item[href="sms.html"]')) {
+  if (user?.role === 'teacher' && !document.querySelector('.nav-item[href="parents.html"]')) {
     const addLink = () => {
       const nav = document.querySelector('.sidebar-nav') || document.querySelector('.sidebar');
       const anchor = document.querySelector('.nav-item[href="students.html"]');
-      if (!nav || !anchor || document.querySelector('.nav-item[href="sms.html"]')) return;
+      if (!nav || !anchor || document.querySelector('.nav-item[href="parents.html"]')) return;
       const a = document.createElement('a');
-      a.href = 'sms.html'; a.className = 'nav-item' + (location.pathname.endsWith('/sms.html') ? ' active' : '');
-      a.innerHTML = '<i class="fas fa-address-book"></i><span>Parent Phones</span>';
+      a.href = 'parents.html'; a.className = 'nav-item' + (location.pathname.endsWith('/parents.html') ? ' active' : '');
+      a.innerHTML = '<i class="fas fa-address-book"></i><span>Parents</span>';
       anchor.after(a);
     };
     let mine = null;
