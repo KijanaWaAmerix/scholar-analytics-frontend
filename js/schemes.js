@@ -267,7 +267,7 @@ const validateInputs = () => {
 };
 
 const SETUP_KEY = `sa_scheme_setup_${user?._id || user?.id || user?.email || 'user'}`;
-const SETUP_FIELDS = ['schDesign', 'schStart', 'schStartLesson', 'schEnd', 'schEndLesson', 'schTermStart', 'schTermEnd', 'schHtStart', 'schHtEnd'];
+const SETUP_FIELDS = ['schDesign', 'schStart', 'schStartLesson', 'schEnd', 'schEndLesson', 'schTermStart', 'schTermEnd', 'schHtStart', 'schHtEnd', 'schExtra'];
 
 const saveSetup = () => {
   try {
@@ -302,7 +302,7 @@ const restoreSetup = () => {
   renderResourceBoxes();
 };
 
-const generate = async () => {
+const generate = async (squeeze = false) => {
   showError('');
 
   const design = currentDesign();
@@ -332,6 +332,8 @@ const generate = async () => {
       halfTermStart : $('schHtStart').value || undefined,
       halfTermEnd   : $('schHtEnd').value || undefined,
       holidays,
+      extraPerWeek  : Math.max(0, Math.min(15, Math.floor(Number($('schExtra')?.value) || 0))),
+      squeeze       : squeeze === true,
     });
 
     if (!res?.ok) {
@@ -372,23 +374,26 @@ const renderResult = ({ summary, rows }) => {
       : 'None');
 
   const short = $('schShortfall');
-  if (!summary.fits) {
-    short.hidden = false;
-    short.textContent =
-      `The topics you chose need ${summary.shortBy} more lesson${summary.shortBy === 1 ? '' : 's'} than this term has. ` +
-      'Choose an earlier end topic, or check the term dates and holidays.';
-  } else {
-    short.hidden = true;
-  }
-
-  /* Where the scheme stopped inside a sub-strand, so the next term can carry on from there */
   const last = summary.lastLesson;
-  if (last && last.lessonInSubStrand < last.lessonsInSubStrand) {
-    short.hidden = false;
-    short.textContent = (short.textContent ? `${short.textContent}  ` : '') +
-      `This scheme stops at ${last.subStrandId} ${last.subStrand}, lesson ${last.lessonInSubStrand} of ${last.lessonsInSubStrand}. ` +
-      `For the next term, choose ${last.subStrandId} in "Start at" and "Begin at lesson" ${last.lessonInSubStrand + 1}.`;
+  const reach = summary.reach;
+  const where = (l) => `${l.subStrandId} ${l.subStrand}, lesson ${l.lessonInSubStrand} of ${l.lessonsInSubStrand}`;
+  let html = '';
+  if (summary.squeezed) {
+    html = `<p>You chose to cover all ${esc(summary.lessonsRequired)} lessons in ${esc(summary.slotsAvailable)} periods, so some periods carry more than one lesson ` +
+      '(they show on the same date). This is your choice and you can change it at any time.</p>' +
+      '<div class="sch-short-actions"><button type="button" class="btn btn-secondary btn-sm" data-sf="normal">Back to one lesson per period</button></div>';
+  } else if (!summary.fits) {
+    html = `<p>The topics you chose need ${esc(summary.shortBy)} more lesson${summary.shortBy === 1 ? '' : 's'} than this term has.</p>`;
+    if (reach) html += `<p><strong>Suggestion:</strong> this term holds ${esc(reach.lessonsPlaced)} lessons, which takes you up to ${esc(where(reach))}.</p>`;
+    html += '<p>Going further is your decision. You can add extra lessons per week (remedials) above, or fit everything in anyway.</p>' +
+      '<div class="sch-short-actions">' +
+      (reach ? '<button type="button" class="btn btn-primary btn-sm" data-sf="reach">End at the suggestion</button> ' : '') +
+      '<button type="button" class="btn btn-secondary btn-sm" data-sf="squeeze">Fit all my topics anyway</button></div>';
+  } else if (last && last.lessonInSubStrand < last.lessonsInSubStrand) {
+    html = `<p>This scheme stops at ${esc(where(last))}. For the next term, choose ${esc(last.subStrandId)} in "Start at" and "Begin at lesson" ${esc(last.lessonInSubStrand + 1)}.</p>`;
   }
+  short.hidden = !html;
+  short.innerHTML = html;
 
   let lastWeek = null;
   $('schBody').innerHTML = rows.map((r) => {
@@ -826,6 +831,20 @@ document.querySelectorAll('input[name="schResMode"]').forEach((r) => r.addEventL
   if (d) ResourceSettings.setManual(d.key, document.querySelector('input[name="schResMode"]:checked').value === 'manual');
   renderResourceBoxes();
 }));
+$('schShortfall').addEventListener('click', (e) => {
+  const act = e.target.closest('[data-sf]')?.dataset.sf;
+  if (!act || !lastResult) return;
+  if (act === 'reach') {
+    const r = lastResult.summary.reach;
+    if (!r) return;
+    $('schEnd').value = r.subStrandId;
+    fillEndLessons(r.lessonInSubStrand);
+    renderResourceBoxes();
+    generate();
+  } else {
+    generate(act === 'squeeze');
+  }
+});
 $('schEnd').addEventListener('change', () => { fillEndLessons(); renderResourceBoxes(); });
 $('schAddHoliday').addEventListener('click', addHoliday);
 $('schHoliday').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addHoliday(); } });
