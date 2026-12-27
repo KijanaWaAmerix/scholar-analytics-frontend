@@ -168,3 +168,63 @@ $('prCompBtn').addEventListener('click', async () => {
 });
 
 loadBatches();
+
+
+/* ── Delete the learners who completed a year (after downloading) ── */
+const purge = { year: '' };
+const purgeReady = () => {
+  $('prPurgeGo').disabled = !(purge.year && $('prPurgeGot').checked && $('prPurgeBackup').checked &&
+    $('prPurgeType').value.trim().toUpperCase() === `DELETE ${purge.year}`);
+};
+['prPurgeGot', 'prPurgeBackup'].forEach(id => $(id).addEventListener('change', purgeReady));
+$('prPurgeType').addEventListener('input', purgeReady);
+
+$('prPurgeCheck').addEventListener('click', async () => {
+  const y = $('prPurgeYear').value.trim();
+  err('prPurgeErr', '');
+  purge.year = '';
+  $('prPurgeSteps').hidden = true;
+  if (!/^20\d\d$/.test(y)) { $('prPurgeInfo').innerHTML = '<p class="sms-err">Enter the year, like 2026.</p>'; return; }
+  const r = await API.get('/promotion/leavers/summary?year=' + y);
+  if (!r?.ok) { $('prPurgeInfo').innerHTML = `<p class="sms-err">${esc(r?.data?.message || 'Could not check.')}</p>`; return; }
+  const d = r.data;
+  if (!d.learners) { $('prPurgeInfo').innerHTML = `<p class="sms-hint">No learners completed in ${esc(y)}.</p>`; return; }
+  purge.year = y;
+  $('prPurgeInfo').innerHTML = `<p class="sms-hint" style="color:#0a2540"><b>${esc(d.learners)}</b> learners, <b>${esc(d.marks)}</b> marks and <b>${esc(d.reportCards)}</b> saved report cards would be deleted.
+    ${d.classes.length ? `Classes removed with their <b>${esc(d.exams)}</b> exams and <b>${esc(d.subjects)}</b> subjects: ${esc(d.classes.join(', '))}.` : 'No class is removed because other learners are still in it.'}</p>`;
+  $('prPurgePhrase').textContent = `DELETE ${y}`;
+  $('prPurgeGot').checked = false; $('prPurgeBackup').checked = false; $('prPurgeType').value = '';
+  $('prPurgeSteps').hidden = false;
+  purgeReady();
+});
+
+$('prPurgeDl').addEventListener('click', async () => {
+  if (!purge.year) return;
+  const b = $('prPurgeDl'); busy(b, true); err('prPurgeErr', '');
+  try {
+    const base = (typeof proxyUsable === 'function' && proxyUsable() && typeof SITE_API !== 'undefined') ? SITE_API : API_BASE_URL;
+    const res = await fetch(`${base}/promotion/leavers/export?year=${purge.year}`, { headers: { Authorization: 'Bearer ' + Auth.getToken() } });
+    if (!res.ok) throw new Error('Server said ' + res.status);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await res.blob());
+    a.download = `learners-completed-${purge.year}.csv`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  } catch (e) { err('prPurgeErr', 'Could not download: ' + e.message); }
+  busy(b, false);
+});
+
+$('prPurgeGo').addEventListener('click', async () => {
+  if (!confirm(`Delete all learners who completed in ${purge.year}, with their marks, report cards and old classes? This cannot be undone.`)) return;
+  const btn = $('prPurgeGo'); busy(btn, true); err('prPurgeErr', '');
+  const r = await API.post('/promotion/leavers/delete', {
+    year: purge.year, downloaded: $('prPurgeGot').checked, backupConfirmed: $('prPurgeBackup').checked, confirmText: $('prPurgeType').value.trim(),
+  });
+  busy(btn, false);
+  if (!r?.ok) return err('prPurgeErr', r?.data?.message || 'Could not delete. Nothing more was changed; check the numbers again.');
+  const d = r.data;
+  $('prPurgeSteps').hidden = true;
+  $('prPurgeInfo').innerHTML = `<p class="sms-hint" style="color:#1f7a45"><b>Deleted:</b> ${esc(d.learners)} learners, ${esc(d.marks)} marks, ${esc(d.reportCards)} report cards, ${esc(d.classes)} classes, ${esc(d.exams)} exams, ${esc(d.subjects)} subjects.</p>`;
+  purge.year = '';
+  loadBatches();
+});
