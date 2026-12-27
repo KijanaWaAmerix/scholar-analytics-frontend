@@ -135,8 +135,11 @@
           <p class="sms-hint" style="margin:0 0 6px">They can enter and download marks of this class. The class teacher is always included.</p>
           <div id="rsTeachers" class="rs-teachers"></div>
 
-          <label class="sms-label">Subject teachers <small>(printed on the report card)</small></label>
-          <div id="rsSubjects" class="rs-subjects"></div>
+          <div id="rsSubjBox">
+            <label class="sms-label">Subject teachers <small>(printed on the report card)</small></label>
+            <div id="rsSubjects" class="rs-subjects"></div>
+          </div>
+          <p class="sms-hint" id="rsLowerNote" hidden style="margin-top:14px"><i class="fas fa-circle-info"></i> Grades 1 to 3: the class teacher teaches every learning area, so there are no subject teachers. The report card shows the class teacher only.</p>
 
           <button class="btn-primary sms-btn" id="rsSave" type="button"><span class="sms-spin" aria-hidden="true"></span><i class="fas fa-floppy-disk"></i> Save settings</button>
           <p class="sms-err" id="rsMsg" hidden></p>

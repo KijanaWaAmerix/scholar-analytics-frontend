@@ -105,6 +105,9 @@ const openClass = async (id) => {
   const typed = saved.classTeacherName || '';
   drawCT(linked || (typed && typed !== teacherName(linked) ? OTHER : ''), linked ? '' : typed);
   drawSubjects(saved.subjectTeachers || {});
+  const lower = cur.grade <= 3;       /* Grades 1-3: one class teacher teaches everything */
+  $('rsSubjBox').hidden = lower;
+  $('rsLowerNote').hidden = !lower;
   $('rsForm').hidden = false;
 };
 
@@ -127,9 +130,9 @@ const save = async () => {
 
     /* 2. the names printed on the report card */
     const subj = {};
-    document.querySelectorAll('.rs-subj').forEach(r => { const v = subjValue(r); if (v) subj[r.dataset.key] = v; });
+    if (cur.grade > 3) document.querySelectorAll('.rs-subj').forEach(r => { const v = subjValue(r); if (v) subj[r.dataset.key] = v; });
     const ctName = ct === OTHER ? typed : teacherName(ct);
-    const nm = await API.put(`/settings/class-teachers/${cur._id}`, { classTeacherName: ctName, subjectTeachers: subj });
+    const nm = await API.put(`/settings/class-teachers/${cur._id}`, cur.grade > 3 ? { classTeacherName: ctName, subjectTeachers: subj } : { classTeacherName: ctName });
     if (!nm?.ok) { say(nm?.data?.message || 'Could not save the names for the report card.'); return; }
 
     /* 3. the principal (one name for the whole school) */
