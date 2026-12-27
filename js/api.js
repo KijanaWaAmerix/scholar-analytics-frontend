@@ -554,14 +554,26 @@ const initSidebar = (user) => {
   };
   window.paintTermBadge = paintTerm;
   paintTerm();
+
+  /* The school's own name (from Settings) in the top heading and under "Scholar Analytics" in the menu, on every page */
+  const paintSchoolName = () => {
+    const sch = Auth.getSchool() || {};
+    const name = sch.schoolName || sch.name || '';
+    if (!name) return;
+    ['heroSchool', 'sidebarSchool'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = name; });
+  };
+  window.paintSchoolName = paintSchoolName;
+  paintSchoolName();
   if (Auth.getSchool() && user?.role !== 'superadmin' && !localStorage.getItem('sa_viewing')) {
     API.get('/settings').then(r => {
-      const a = r?.ok && r.data?.school?.academic;
-      if (!a) return;
+      const fresh = r?.ok && r.data?.school;
+      if (!fresh) return;
       const sch = Auth.getSchool() || {};
-      sch.academic = { ...(sch.academic || {}), ...a };
+      if (fresh.academic) sch.academic = { ...(sch.academic || {}), ...fresh.academic };
+      if (fresh.schoolName) sch.schoolName = fresh.schoolName;
       localStorage.setItem('sa_school', JSON.stringify(sch));
       paintTerm();
+      paintSchoolName();
     }).catch(() => {});
   }
 
