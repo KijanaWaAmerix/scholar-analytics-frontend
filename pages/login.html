@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <noscript><div style="position:fixed;left:0;right:0;bottom:0;z-index:99999;background:#b3261e;color:#fff;font:15px/1.4 sans-serif;padding:14px">JavaScript is switched off or blocked in this browser, so Scholar Analytics cannot load. Turn JavaScript on for this site, or open the link in Chrome.</div></noscript>
-  <script>(function(){var t=setTimeout(function(){var m='';if(typeof Auth==='undefined'&&typeof apiFetch==='undefined'){m='The app files did not start on this phone. '+(typeof window.SA_NET==='undefined'?'No app script ran at all (blocked or not downloaded). ':'')+'Tap Reload; if it repeats, open the Connection test link on the login page';}
+  <script>(function(){var t=setTimeout(function(){var m='';if(typeof Auth==='undefined'&&typeof apiFetch==='undefined'){m='The app files did not start on this phone. '+(typeof window.SA_NET==='undefined'?'No app script ran at all (blocked or not downloaded). ':'')+'Tap Reload; if it repeats, tell your school administrator';}
   if(!m)return;var d=document.createElement('div');d.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#b3261e;color:#fff;font:15px/1.4 sans-serif;padding:14px';d.textContent=m;(document.body||document.documentElement).appendChild(d);},9000);window.__saBootTimer=t;})();</script>
   <script src="../js/guard.js"></script>
   <title>Scholar Analytics — Login</title>
@@ -320,183 +320,170 @@
     }
   </style>
 
-  <!-- ═══════════ Login theme: globe · light navy · maroon card ═══════════
-       Loaded after style.css so it wins. Visual only: ids, hooks and scripts untouched. -->
+  <!-- ═══════════ Login theme: academic (navy · crimson · gold · ivory), matches the dashboard ═══════════
+       Visual only: ids, hooks and scripts untouched. -->
   <style>
     :root {
-      --lg-navy: #2b4a85;
-      --lg-navy-deep: #1b3363;
-      --lg-maroon: #7a1c2c;
-      --lg-maroon-top: #85202f;
-      --lg-maroon-deep: #64172a;
-      --lg-gold: #f2c66d;
-      --lg-gold-hover: #f7d487;
-      --lg-text: rgba(255,255,255,.94);
-      --lg-muted: rgba(255,255,255,.72);
-      --lg-line: rgba(255,255,255,.14);
+      --lg-navy:#0A1931; --lg-navy-2:#12264a; --lg-navy-3:#1b3358;
+      --lg-crimson:#A51C30; --lg-crimson-dark:#86172a;
+      --lg-gold:#B8975A; --lg-gold-light:#d2b783;
+      --lg-paper:#F8F7F4; --lg-ink:#17233b; --lg-muted:#667085; --lg-line:#E7DFCE; --lg-input:#D8D2C4;
+      --lg-serif:'Playfair Display', Georgia, 'Times New Roman', serif;
+      --lg-sans:'Inter', 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     }
-
+    html { overflow-y:auto; }
     body.login-body {
-      margin: 0; min-height: 100vh; color: var(--lg-text);
-      font-family: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-      -webkit-font-smoothing: antialiased;
-      background: linear-gradient(155deg, var(--lg-navy) 0%, var(--lg-navy-deep) 100%) !important;
+      margin:0; min-height:100vh; font-family:var(--lg-sans); color:var(--lg-ink);
+      -webkit-font-smoothing:antialiased; background:var(--lg-paper) !important;
+      overflow-y:auto !important; overflow-x:hidden !important;
     }
-    body.login-body::before { display: none !important; }
-    /* style.css sets overflow:hidden on .login-body, which blocked scrolling */
-    html { overflow-y: auto; }
-    body.login-body { overflow-y: auto !important; overflow-x: hidden !important; }
-    .forgot-modal { overflow-y: auto; align-items: flex-start; }
-    .forgot-card { margin: auto; }
-
+    body.login-body::before { display:none !important; }
     body.login-body .login-wrapper {
-      display: grid !important; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-      width: 100%; max-width: none !important; min-height: 100vh; margin: 0; padding: 0;
-      background: transparent !important; box-shadow: none !important; border-radius: 0 !important;
+      display:grid !important; grid-template-columns:55% 45%; width:100%; max-width:none !important;
+      min-height:100vh; margin:0; padding:0; background:transparent !important; box-shadow:none !important; border-radius:0 !important;
     }
 
-    /* ── left ── */
+    /* ── left: navy, quiet academic pattern ── */
     body.login-body .login-left {
-      display: flex !important; flex-direction: column; align-items: center; justify-content: center;
-      gap: 28px; padding: 48px 40px; background: transparent !important; text-align: center;
+      position:relative; display:flex !important; flex-direction:column; justify-content:space-between;
+      padding:44px 64px 40px; text-align:left; color:#fff; overflow:hidden;
+      background:
+        radial-gradient(ellipse 70% 55% at 18% 0%, rgba(184,151,90,.16), transparent 60%),
+        radial-gradient(ellipse 60% 50% at 100% 100%, rgba(165,28,48,.20), transparent 62%),
+        linear-gradient(160deg, var(--lg-navy-2) 0%, var(--lg-navy) 62%) !important;
     }
-    body.login-body .login-left .deco-circle { display: none !important; }
-    .globe-hero { width: 100%; display: grid; place-items: center; }
-    #loginGlobe { width: min(420px, 100%); aspect-ratio: 1; display: block; }
+    body.login-body .login-left::before {
+      content:""; position:absolute; inset:0; pointer-events:none; opacity:.55;
+      background-image:
+        linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px);
+      background-size:44px 44px;
+      -webkit-mask-image:radial-gradient(ellipse 80% 70% at 30% 40%, #000 20%, transparent 78%);
+              mask-image:radial-gradient(ellipse 80% 70% at 30% 40%, #000 20%, transparent 78%);
+    }
+    body.login-body .login-left > * { position:relative; }
 
-    body.login-body .login-left .brand { margin: 0; text-align: center; }
-    body.login-body .login-left .brand-icon { display: none !important; }
-    body.login-body .login-left .brand-name {
-      margin: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 2rem; font-weight: 700;
-      letter-spacing: -.01em; color: #fff;
-    }
-    body.login-body .login-left .brand-tagline { margin: 8px 0 0; font-size: 1rem; color: var(--lg-muted); }
-    .brand-warm { margin: 4px 0 0; font-size: .95rem; color: var(--lg-muted); }
+    .lg-brand { display:flex; align-items:center; gap:14px; }
+    .lg-crest { width:46px; height:54px; flex:none; }
+    .lg-name { margin:0; font-family:var(--lg-serif); font-size:1.55rem; font-weight:600; letter-spacing:.005em; color:#fff; line-height:1.1; }
+    .lg-sub { margin:5px 0 0; font-size:.66rem; font-weight:600; letter-spacing:.26em; color:var(--lg-gold-light); }
+
+    .lg-hero { max-width:520px; }
+    .lg-hero h2 { margin:0; font-family:var(--lg-serif); font-weight:600; font-size:clamp(2.2rem, 3.6vw, 3.3rem); line-height:1.12; letter-spacing:-.005em; color:#fff; }
+    .lg-rule { width:72px; height:2px; margin:26px 0 22px; background:var(--lg-gold); border:0; }
+    .lg-hero p { margin:0; max-width:440px; font-size:1.02rem; line-height:1.7; color:rgba(255,255,255,.76); }
 
     body.login-body .features-list {
-      display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0; width: 100%; max-width: 480px; margin: 0; text-align: left;
-      border-top: 1px solid var(--lg-line);
+      display:grid !important; grid-template-columns:repeat(3, 1fr); gap:0; margin:0; max-width:560px;
+      border-top:1px solid rgba(255,255,255,.14); padding-top:22px;
     }
-    body.login-body .feature-item {
-      display: flex; gap: 12px; align-items: flex-start; padding: 16px 14px 16px 0;
-      border-bottom: 1px solid var(--lg-line);
-    }
-    body.login-body .feature-item > i { color: var(--lg-gold) !important; margin-top: 3px; font-size: .95rem; width: 18px; text-align: center; }
-    body.login-body .feature-item h4 { margin: 0 0 2px; font-size: .88rem; font-weight: 600; color: #fff !important; }
-    body.login-body .feature-item p { margin: 0; font-size: .78rem; line-height: 1.45; color: var(--lg-muted) !important; }
+    body.login-body .feature-item { display:block; padding:0 20px; border-left:1px solid rgba(255,255,255,.14); }
+    body.login-body .feature-item:first-child { padding-left:0; border-left:0; }
+    body.login-body .feature-item h4 { margin:0 0 6px; font-family:var(--lg-sans); font-size:.68rem; font-weight:700; letter-spacing:.18em; text-transform:uppercase; color:var(--lg-gold-light) !important; }
+    body.login-body .feature-item p { margin:0; font-size:.8rem; line-height:1.5; color:rgba(255,255,255,.62) !important; }
 
-    /* ── right ── */
+    /* ── right: ivory ── */
     body.login-body .login-right {
-      display: flex !important; flex-direction: column; align-items: center; justify-content: center;
-      gap: 24px; padding: 48px 40px; background: transparent !important;
+      display:flex !important; flex-direction:column; align-items:center; justify-content:center;
+      gap:22px; padding:48px 40px; background:var(--lg-paper) !important;
     }
     body.login-body .login-card {
-      width: 100%; max-width: 420px; padding: 40px 36px 32px; color: var(--lg-text);
-      background: linear-gradient(180deg, var(--lg-maroon-top) 0%, var(--lg-maroon) 45%, var(--lg-maroon-deep) 100%) !important;
-      border: 1px solid rgba(255,255,255,.10) !important; border-radius: 20px !important;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 40px 80px -24px rgba(6,14,38,.65), 0 8px 24px -8px rgba(6,14,38,.4) !important;
+      width:100%; max-width:420px; padding:40px 38px 30px; color:var(--lg-ink);
+      background:#fff !important; border:1px solid var(--lg-line) !important; border-radius:16px !important;
+      box-shadow:0 1px 2px rgba(10,25,49,.04), 0 18px 44px -18px rgba(10,25,49,.16) !important;
+      box-sizing:border-box; overflow:hidden; min-width:0;
     }
-    .card-heart, .card-care { display: none !important; }
+    body.login-body .login-card *, body.login-body .login-card *::before, body.login-body .login-card *::after { box-sizing:border-box; }
 
-    body.login-body .login-card-header { margin: 0 0 28px; text-align: left; }
-    body.login-body .login-card-header h2 {
-      margin: 0 0 8px; font-family: 'Playfair Display', Georgia, serif; font-size: 1.75rem; font-weight: 700;
-      letter-spacing: -.01em; color: #fff !important;
-    }
-    body.login-body .login-card-header p { margin: 0; font-size: .92rem; line-height: 1.5; color: var(--lg-muted) !important; }
+    body.login-body .login-card-header { margin:0 0 26px; text-align:left; }
+    .lg-eyebrow { display:block; margin:0 0 12px; font-size:.68rem; font-weight:700; letter-spacing:.24em; color:var(--lg-gold); }
+    body.login-body .login-card-header h2 { margin:0 0 10px; font-family:var(--lg-serif); font-size:1.8rem; font-weight:600; line-height:1.2; color:var(--lg-navy) !important; letter-spacing:-.005em; }
+    body.login-body .login-card-header p { margin:0; font-size:.92rem; line-height:1.55; color:var(--lg-muted) !important; }
 
-    body.login-body .login-card .form-group { margin: 0 0 18px; }
+    body.login-body .login-card .form-group { margin:0 0 18px; }
     body.login-body .login-card .form-group label {
-      display: block; margin: 0 0 8px; font-size: .85rem; font-weight: 600; color: var(--lg-text) !important;
+      display:block; margin:0 0 8px; font-size:.7rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--lg-navy) !important;
     }
-    body.login-body .login-card .form-group label i { display: none !important; }
-
+    body.login-body .login-card .form-group label i { display:none !important; }
+    body.login-body .login-card .input-wrapper, body.login-body .login-card .password-wrapper { position:relative; display:block; width:100% !important; max-width:100% !important; }
     body.login-body .login-card input[type="email"],
     body.login-body .login-card input[type="text"],
     body.login-body .login-card input[type="password"] {
-      width: 100%; height: 48px; padding: 0 14px !important; font-size: .95rem; font-family: inherit;
-      color: #1a1a1a !important; background: #fff !important;
-      border: 1px solid transparent !important; border-radius: 10px !important; box-shadow: none !important;
-      transition: border-color .15s ease, box-shadow .15s ease;
+      display:block; width:100% !important; max-width:100% !important; height:48px; padding:0 14px !important;
+      font:400 .95rem var(--lg-sans); color:var(--lg-ink) !important; background:#fff !important;
+      border:1px solid var(--lg-input) !important; border-radius:10px !important; box-shadow:none !important;
+      transition:border-color .15s ease, box-shadow .15s ease;
     }
-    body.login-body .login-card input[type="password"] { padding-right: 48px !important; }
-    body.login-body .login-card input::placeholder { color: #8b909a; }
-    body.login-body .login-card input:focus {
-      outline: none; border-color: var(--lg-gold) !important; box-shadow: 0 0 0 3px rgba(242,198,109,.35) !important;
+    body.login-body .login-card input[type="password"] { padding-right:50px !important; }
+    body.login-body .login-card input::placeholder { color:#98a0ad; }
+    body.login-body .login-card input:focus { outline:none; border-color:var(--lg-gold) !important; box-shadow:0 0 0 3px rgba(184,151,90,.28) !important; }
+    body.login-body .login-card .toggle-password {
+      position:absolute; right:5px; top:50%; transform:translateY(-50%); width:40px; height:40px; padding:0;
+      display:grid; place-items:center; background:transparent; border:0; border-radius:8px; color:#7b8494 !important; cursor:pointer;
     }
-    body.login-body .login-card .toggle-password { color: #6b7280 !important; }
-    body.login-body .login-card .toggle-password:hover { color: var(--lg-maroon) !important; }
-    body.login-body .login-card .field-error { margin-top: 6px; font-size: .78rem; color: #ffd0d8 !important; }
+    body.login-body .login-card .toggle-password:hover { color:var(--lg-crimson) !important; }
+    body.login-body .login-card .toggle-password:focus-visible { outline:2px solid var(--lg-gold); outline-offset:1px; }
+    body.login-body .login-card .field-error { margin-top:6px; font-size:.78rem; color:var(--lg-crimson) !important; }
 
-    body.login-body .login-card .form-options { margin: 4px 0 24px; font-size: .85rem; }
-    body.login-body .login-card .checkbox-label { color: var(--lg-muted) !important; }
-    body.login-body .login-card input[type="checkbox"] { accent-color: var(--lg-gold); }
-    body.login-body .login-card .forgot-link { color: var(--lg-gold) !important; font-weight: 600; text-decoration: none; }
-    body.login-body .login-card .forgot-link:hover { text-decoration: underline; }
+    body.login-body .login-card .form-options { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin:2px 0 22px; font-size:.86rem; }
+    body.login-body .login-card .checkbox-label { display:flex; align-items:center; gap:9px; margin:0; font-size:.86rem; font-weight:500; text-transform:none; letter-spacing:0; color:var(--lg-ink) !important; cursor:pointer; }
+    body.login-body .login-card input[type="checkbox"] { width:18px; height:18px; accent-color:var(--lg-navy); }
+    body.login-body .login-card .forgot-link { color:var(--lg-crimson) !important; font-weight:600; text-decoration:none; }
+    body.login-body .login-card .forgot-link:hover { text-decoration:underline; }
 
     body.login-body .login-card .btn-login {
-      width: 100%; height: 48px; padding: 0 20px; font-size: .98rem; font-weight: 700; font-family: inherit;
-      color: #4a1220 !important; background: var(--lg-gold) !important;
-      border: 0 !important; border-radius: 10px !important; box-shadow: 0 1px 0 rgba(255,255,255,.4) inset, 0 6px 14px -4px rgba(0,0,0,.35) !important;
-      cursor: pointer; transition: background .15s ease, transform .1s ease;
+      display:flex; align-items:center; justify-content:center; width:100%; height:50px; padding:0 20px;
+      font:600 .98rem var(--lg-sans); letter-spacing:.02em; color:#fff !important; background:var(--lg-navy) !important;
+      border:0 !important; border-radius:10px !important; box-shadow:0 6px 16px -8px rgba(10,25,49,.55) !important; cursor:pointer;
+      transition:background .18s ease, transform .18s ease, box-shadow .18s ease;
     }
-    body.login-body .login-card .btn-login:hover { background: var(--lg-gold-hover) !important; }
-    body.login-body .login-card .btn-login:active { transform: translateY(1px); }
-    body.login-body .login-card .btn-login:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-    body.login-body .login-card .btn-login:disabled { opacity: .75; cursor: not-allowed; }
+    body.login-body .login-card .btn-login:hover:not(:disabled) { background:var(--lg-crimson) !important; transform:translateY(-1px); box-shadow:0 10px 20px -10px rgba(165,28,48,.6) !important; }
+    body.login-body .login-card .btn-login:active:not(:disabled) { transform:translateY(0); }
+    body.login-body .login-card .btn-login:focus-visible { outline:3px solid var(--lg-gold); outline-offset:2px; }
+    body.login-body .login-card .btn-login:disabled { opacity:.75; cursor:not-allowed; }
 
     body.login-body .login-card .alert-error {
-      margin: 0 0 18px; padding: 12px 14px; border-radius: 10px; font-size: .85rem;
-      background: rgba(0,0,0,.22) !important; border: 1px solid rgba(255,255,255,.18) !important; color: #ffe1e5 !important;
+      display:none; align-items:flex-start; gap:10px; margin:0 0 18px; padding:12px 14px; border-radius:10px;
+      font-size:.86rem; line-height:1.45; background:#FDF0F2 !important; border:1px solid #f1c9d0 !important; color:var(--lg-crimson) !important;
     }
-    body.login-body .login-card-footer {
-      margin: 24px 0 0; padding-top: 20px; text-align: center; font-size: .85rem;
-      border-top: 1px solid var(--lg-line) !important;
-    }
-    body.login-body .login-card-footer p { margin: 0; color: var(--lg-muted) !important; }
-    body.login-body .login-card-footer a { color: var(--lg-gold) !important; font-weight: 600; text-decoration: none; }
-    body.login-body .login-card-footer a:hover { text-decoration: underline; }
-    body.login-body .login-bottom-note { margin: 0; font-size: .78rem; text-align: center; color: var(--lg-muted) !important; }
+    body.login-body .login-card .alert-error i { margin-top:2px; }
 
-    /* keep every box inside the card */
-    body.login-body .login-card,
-    body.login-body .login-card *,
-    body.login-body .login-card *::before,
-    body.login-body .login-card *::after { box-sizing: border-box; }
-    body.login-body .login-card { overflow: hidden; min-width: 0; }
-    body.login-body .login-card form,
-    body.login-body .login-card .form-group,
-    body.login-body .login-card .input-wrapper,
-    body.login-body .login-card .password-wrapper {
-      width: 100% !important; max-width: 100% !important; min-width: 0; margin-left: 0; margin-right: 0;
-    }
-    body.login-body .login-card .input-wrapper,
-    body.login-body .login-card .password-wrapper { position: relative; display: block; }
-    body.login-body .login-card input[type="email"],
-    body.login-body .login-card input[type="text"],
-    body.login-body .login-card input[type="password"] {
-      display: block; width: 100% !important; max-width: 100% !important; min-width: 0;
-    }
-    body.login-body .login-card .toggle-password {
-      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-      width: 36px; height: 36px; padding: 0; display: grid; place-items: center;
-      background: transparent; border: 0; cursor: pointer;
-    }
-    body.login-body .login-card .form-options { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    body.login-body .login-card-footer { margin:24px 0 0; padding-top:18px; text-align:center; border-top:1px solid var(--lg-line) !important; }
+    body.login-body .login-card-footer p { margin:0; font-size:.8rem; line-height:1.6; color:var(--lg-muted) !important; }
+    body.login-body .login-card-footer a { color:var(--lg-crimson) !important; font-weight:600; text-decoration:none; }
+    body.login-body .login-card-footer a:hover { text-decoration:underline; }
+    body.login-body .login-bottom-note { margin:0; font-size:.76rem; text-align:center; color:#8a93a3 !important; }
 
-    @media (max-width: 900px) {
-      body.login-body .login-wrapper { grid-template-columns: 1fr; }
-      body.login-body .login-left { padding: 28px 20px 0; gap: 12px; }
-      #loginGlobe { width: min(200px, 56vw); }
-      body.login-body .login-left .brand-name { font-size: 1.5rem; }
-      body.login-body .login-left .brand-tagline,
-      .brand-warm, body.login-body .features-list { display: none !important; }
-      body.login-body .login-right { padding: 20px 16px 32px; }
-      body.login-body .login-card { padding: 32px 24px 26px; }
+    /* entrance: a quiet fade up */
+    @keyframes lgFadeUp { from { opacity:0; transform:translateY(14px); } to { opacity:1; transform:none; } }
+    body.login-body .login-card { animation:lgFadeUp .4s ease both; }
+    body.login-body .lg-hero, body.login-body .lg-brand, body.login-body .features-list { animation:lgFadeUp .4s ease both; }
+    body.login-body .lg-hero { animation-delay:.05s; } body.login-body .features-list { animation-delay:.1s; }
+    @media (prefers-reduced-motion: reduce) { body.login-body * { animation:none !important; transition:none !important; } }
+
+    .forgot-modal { overflow-y:auto; align-items:flex-start; background:rgba(10,25,49,.55); }
+    .forgot-card { margin:auto; }
+
+    /* ── phones and small tablets: compact navy header, full-width form ── */
+    @media (max-width:768px) {
+      body.login-body .login-wrapper { grid-template-columns:1fr; grid-template-rows:auto 1fr; }
+      body.login-body .login-left { padding:22px 20px 20px; justify-content:flex-start; }
+      body.login-body .login-left::before { display:none; }
+      body.login-body .login-left::after { content:""; display:block; width:56px; height:2px; background:var(--lg-gold); margin-top:16px; }
+      .lg-hero, body.login-body .features-list { display:none !important; }
+      .lg-crest { width:34px; height:40px; }
+      .lg-name { font-size:1.25rem; }
+      .lg-sub { font-size:.6rem; }
+      body.login-body .login-right { justify-content:flex-start; padding:26px 20px 34px; gap:18px; }
+      body.login-body .login-card { max-width:none; padding:28px 22px 24px; border-radius:14px !important; box-shadow:0 1px 2px rgba(10,25,49,.04), 0 10px 28px -16px rgba(10,25,49,.18) !important; }
+      body.login-body .login-card-header h2 { font-size:1.55rem; }
+      body.login-body .login-card input[type="email"], body.login-body .login-card input[type="text"], body.login-body .login-card input[type="password"] { height:50px; font-size:1rem; }
+      body.login-body .login-card .btn-login { height:52px; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      body.login-body .login-card .btn-login, body.login-body .login-card input { transition: none; }
+    @media (min-width:769px) and (max-width:1000px) {
+      body.login-body .login-left { padding:36px 36px 32px; }
+      body.login-body .features-list { grid-template-columns:1fr; gap:14px; }
+      body.login-body .feature-item, body.login-body .feature-item:first-child { padding:0; border:0; }
     }
   </style>
 </head>
@@ -598,58 +585,29 @@
 
     <div class="login-left">
 
-      <div class="deco-circle deco-circle-1"></div>
-      <div class="deco-circle deco-circle-2"></div>
-      <div class="deco-circle deco-circle-3"></div>
-
-      <!-- Spinning globe -->
-      <div class="globe-hero">
-        <canvas id="loginGlobe" width="800" height="800" role="img" aria-label="Rotating globe connecting schools around the world"></canvas>
+      <div class="lg-brand">
+        <svg class="lg-crest" viewBox="0 0 46 54" fill="none" aria-hidden="true">
+          <path d="M23 2 3 9v18c0 12 8.4 21 20 25 11.6-4 20-13 20-25V9L23 2Z" stroke="#B8975A" stroke-width="1.6" stroke-linejoin="round"/>
+          <path d="M23 8.5 8 14v13c0 9.4 6.2 16.6 15 20 8.8-3.4 15-10.6 15-20V14L23 8.5Z" stroke="#B8975A" stroke-opacity=".45" stroke-width="1"/>
+          <path d="M23 20.5 12.5 25.2 23 30l10.5-4.8L23 20.5Z" stroke="#B8975A" stroke-width="1.4" stroke-linejoin="round"/>
+          <path d="M17.5 28v5.2c1.4 1.5 3.4 2.3 5.5 2.3s4.1-.8 5.5-2.3V28" stroke="#B8975A" stroke-width="1.4" stroke-linecap="round"/>
+        </svg>
+        <div>
+          <p class="lg-name">Scholar Analytics</p>
+          <p class="lg-sub">CBC SCHOOL MANAGEMENT</p>
+        </div>
       </div>
 
-      <div class="brand">
-        <div class="brand-icon">
-          <i class="fas fa-graduation-cap"></i>
-        </div>
-        <h1 class="brand-name">Scholar Analytics</h1>
-        <p class="brand-tagline">Empowering Education Through Data</p>
-        <p class="brand-warm">Every learner matters. Every day counts.</p>
+      <div class="lg-hero">
+        <h2>Empowering Education Through Data.</h2>
+        <hr class="lg-rule"/>
+        <p>Welcome to a calmer way to manage learners, lessons, and progress, built for teachers who care.</p>
       </div>
 
       <div class="features-list">
-
-        <div class="feature-item">
-          <i class="fas fa-chart-line"></i>
-          <div>
-            <h4>Performance Analytics</h4>
-            <p>Track and visualize student performance trends</p>
-          </div>
-        </div>
-
-        <div class="feature-item">
-          <i class="fas fa-file-alt"></i>
-          <div>
-            <h4>CBC Report Cards</h4>
-            <p>Auto-generate professional PDF report cards</p>
-          </div>
-        </div>
-
-        <div class="feature-item">
-          <i class="fas fa-trophy"></i>
-          <div>
-            <h4>Smart Ranking</h4>
-            <p>Automatic class positions and subject rankings</p>
-          </div>
-        </div>
-
-        <div class="feature-item">
-          <i class="fas fa-shield-alt"></i>
-          <div>
-            <h4>Role-Based Access</h4>
-            <p>Secure access for Admins and Teachers</p>
-          </div>
-        </div>
-
+        <div class="feature-item"><h4>Learner Progress</h4><p>Every learner, every term, in one place.</p></div>
+        <div class="feature-item"><h4>CBC Reports</h4><p>Clear report cards, ready to print.</p></div>
+        <div class="feature-item"><h4>Secure Role Access</h4><p>Each person sees only what they should.</p></div>
       </div>
 
     </div>
@@ -660,8 +618,9 @@
       <div class="login-card">
 
         <div class="login-card-header">
-          <h2>Welcome Back</h2>
-          <p>Sign in to your Scholar Analytics account to continue.</p>
+          <span class="lg-eyebrow">WELCOME BACK</span>
+          <h2>Sign in to your school</h2>
+          <p>Enter your details to continue to your dashboard.</p>
         </div>
 
         <div class="alert alert-error" id="loginAlert" style="display:none;">
@@ -680,7 +639,7 @@
                 type="email"
                 id="email"
                 name="email"
-                placeholder="Enter your email address"
+                placeholder="you@school.ac.ke"
                 autocomplete="email"
                 required
               />
@@ -729,21 +688,18 @@
 
           <button type="submit" class="btn-login" id="loginBtn">
             <span id="btnText">
-              Sign In &nbsp;<i class="fas fa-arrow-right"></i>
+              Sign In
             </span>
             <span id="btnSpinner" style="display:none;">
-              <i class="fas fa-spinner fa-spin"></i>&nbsp; Signing in...
+              <i class="fas fa-spinner fa-spin" aria-hidden="true"></i>&nbsp; Signing in...
             </span>
           </button>
 
         </form>
 
         <div class="login-card-footer">
-          <p>
-            Having trouble?
-            <a href="mailto:dankibe1998@gmail.com">Contact Support</a>
-            &middot; <a href="diag.html">Connection test</a>
-          </p>
+          <p>Secure access for administrators, teachers, and staff.<br/>
+            Having trouble? <a href="mailto:dankibe1998@gmail.com">Contact Support</a></p>
         </div>
 
       </div>
@@ -793,27 +749,29 @@
   </div>
  </div></div>
 <style>
-.forgot-card{background:linear-gradient(180deg,#85202f,#64172a);color:#fff;border:1px solid rgba(255,255,255,.1)}
-.forgot-card h3{color:#fff}.forgot-card>p,.step>p{color:rgba(255,255,255,.75);font-size:.88rem;margin:0 0 18px}
-.forgot-card label{display:block;margin:0 0 8px;font-size:.85rem;font-weight:600}
-.forgot-close{color:#fff}.forgot-close:hover{background:rgba(255,255,255,.12);color:#fff}
-.forgot-cancel{background:transparent;color:#fff;border-color:rgba(255,255,255,.3)}.forgot-cancel:hover{background:rgba(255,255,255,.1)}
-.forgot-card .btn-login{height:48px;border:0;border-radius:10px;background:#f2c66d;color:#4a1220;font-weight:700;cursor:pointer;font-family:inherit;font-size:.95rem}
-.forgot-card input{width:100%;height:48px;padding:0 14px;border:1px solid transparent;border-radius:10px;font-size:.95rem;font-family:inherit;color:#1a1a1a;background:#fff;box-sizing:border-box}
-.forgot-card input:focus{outline:none;border-color:#f2c66d;box-shadow:0 0 0 3px rgba(242,198,109,.35)}
+.forgot-card{background:#fff;color:var(--lg-ink);border:1px solid var(--lg-line);border-radius:16px;box-shadow:0 30px 70px -20px rgba(10,25,49,.45)}
+.forgot-card h3{color:var(--lg-navy);font-family:var(--lg-serif);font-weight:600}
+.forgot-card>p,.step>p{color:var(--lg-muted);font-size:.88rem;margin:0 0 18px;line-height:1.55}
+.forgot-card label{display:block;margin:0 0 8px;font-size:.7rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--lg-navy)}
+.forgot-close{color:#7b8494}.forgot-close:hover{background:#f3efe5;color:var(--lg-navy)}
+.forgot-cancel{background:#fff;color:var(--lg-navy);border:1px solid var(--lg-input);border-radius:10px;height:48px}.forgot-cancel:hover{background:var(--lg-paper)}
+.forgot-card .btn-login{height:48px;border:0;border-radius:10px;background:var(--lg-navy);color:#fff;font-weight:600;cursor:pointer;font-family:inherit;font-size:.95rem;transition:background .18s ease}
+.forgot-card .btn-login:hover:not(:disabled){background:var(--lg-crimson)}
+.forgot-card input{width:100%;height:48px;padding:0 14px;border:1px solid var(--lg-input);border-radius:10px;font-size:.95rem;font-family:inherit;color:var(--lg-ink);background:#fff;box-sizing:border-box}
+.forgot-card input:focus{outline:none;border-color:var(--lg-gold);box-shadow:0 0 0 3px rgba(184,151,90,.28)}
 .form-group{margin:0 0 16px}
-.steps{display:flex;gap:6px;margin:0 0 18px}.dot{height:4px;flex:1;border-radius:4px;background:rgba(255,255,255,.2)}.dot.on{background:#f2c66d}
-.tabs{display:flex;gap:8px;margin:0 0 18px}.tab{flex:1;height:42px;border-radius:10px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font-weight:600;font-family:inherit;cursor:pointer}.tab.on{background:rgba(242,198,109,.18);border-color:#f2c66d;color:#f2c66d}
-.phone{display:flex;gap:8px}.cc{display:flex;align-items:center;padding:0 12px;background:rgba(255,255,255,.14);border-radius:10px;font-size:.9rem;white-space:nowrap}
+.steps{display:flex;gap:6px;margin:0 0 18px}.dot{height:3px;flex:1;border-radius:3px;background:#e7dfce}.dot.on{background:var(--lg-gold)}
+.tabs{display:flex;gap:8px;margin:0 0 18px}.tab{flex:1;height:42px;border-radius:10px;border:1px solid var(--lg-input);background:#fff;color:var(--lg-navy);font-weight:600;font-family:inherit;cursor:pointer}.tab.on{background:#f6f0e2;border-color:var(--lg-gold);color:var(--lg-navy)}
+.phone{display:flex;gap:8px}.cc{display:flex;align-items:center;padding:0 12px;background:#f3efe5;border-radius:10px;font-size:.9rem;white-space:nowrap;color:var(--lg-navy)}
 .otp{display:flex;gap:8px;margin:0 0 20px}.otp input{text-align:center;font-size:1.4rem;font-weight:700;padding:0}
-.small{font-size:.8rem!important;margin:16px 0 0!important;text-align:center}.small a{color:#f2c66d;font-weight:600}
-.ok{width:64px;height:64px;border-radius:50%;background:#f2c66d;color:#4a1220;display:grid;place-items:center;font-size:28px;margin:6px auto 16px}
+.small{font-size:.8rem!important;margin:16px 0 0!important;text-align:center}.small a{color:var(--lg-crimson);font-weight:600}
+.ok{width:64px;height:64px;border-radius:50%;background:var(--lg-navy);color:var(--lg-gold-light);display:grid;place-items:center;font-size:28px;margin:6px auto 16px}
 [hidden]{display:none!important}
 </style>
 <style>
 .forgot-alert{margin:0 0 14px!important;display:none}
-.forgot-card .forgot-alert.error{background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.2);color:#ffe1e5}
-.forgot-card .forgot-alert.success{background:rgba(242,198,109,.15);border:1px solid rgba(242,198,109,.4);color:#ffe9b8}
+.forgot-card .forgot-alert.error{background:#FDF0F2;border:1px solid #f1c9d0;color:var(--lg-crimson)}
+.forgot-card .forgot-alert.success{background:#f1f6ef;border:1px solid #cfe0c9;color:#2f6b3a}
 .forgot-card .btn-login:disabled{opacity:.7;cursor:not-allowed}
 </style>
 
@@ -821,140 +779,6 @@
 <script src="../js/main.js?v=2"></script>
 <script src="../js/forgot-password.js?v=2"></script>
 
-<!-- Real globe: d3 (orthographic projection) + world-atlas country shapes.
-     If the CDN files can't load, it falls back to a simple wireframe globe. -->
-<script src="../vendor/js/d3.min.js"></script>
-<script src="../vendor/js/topojson-client.min.js"></script>
-<script>
-(function () {
-  var c = document.getElementById('loginGlobe');
-  if (!c || !c.getContext) return;
-  var HIGHLIGHT = '404';   // country shown in gold (ISO numeric code: 404 = Kenya). Set to '' for none.
-  var START_LON = 37, START_LAT = -8;  // globe opens facing East Africa
-  var DATA_URL = '../vendor/data/countries-110m.json';
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  function fallback() {
-    var ctx = c.getContext('2d');
-      var W = c.width, R = W * 0.42, cx = W / 2, cy = W / 2;
-      var tilt = 0.41, angle = 0;
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var spots = [[-1.3,36.8],[51.5,-0.1],[40.7,-74],[28.6,77.2],[35.7,139.7],[-33.9,151.2],[-23.5,-46.6],[30,31.2],[6.5,3.4],[55.7,37.6],[1.3,103.8],[-26.2,28],[19.4,-99.1],[48.9,2.3]];
-    
-      function project(lat, lon, rot) {
-        var la = lat * Math.PI / 180, lo = lon * Math.PI / 180 + rot;
-        var x = Math.cos(la) * Math.sin(lo), y = Math.sin(la), z = Math.cos(la) * Math.cos(lo);
-        var y2 = y * Math.cos(tilt) - z * Math.sin(tilt);
-        var z2 = y * Math.sin(tilt) + z * Math.cos(tilt);
-        return { x: cx + R * x, y: cy - R * y2, z: z2 };
-      }
-      function line(points) {
-        ctx.beginPath(); var pen = false;
-        for (var i = 0; i < points.length; i++) {
-          var p = points[i];
-          if (p.z >= 0) { if (!pen) { ctx.moveTo(p.x, p.y); pen = true; } else ctx.lineTo(p.x, p.y); } else pen = false;
-        }
-        ctx.stroke();
-      }
-      function draw(t) {
-        ctx.clearRect(0, 0, W, W);
-        var g = ctx.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R);
-        g.addColorStop(0, 'rgba(130,170,235,.6)'); g.addColorStop(1, 'rgba(20,40,90,.6)');
-        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.fill();
-    
-        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(180,200,243,.5)';
-        var lat, lon, pts;
-        for (lat = -60; lat <= 60; lat += 30) { pts = []; for (lon = -180; lon <= 180; lon += 4) pts.push(project(lat, lon, angle)); line(pts); }
-        for (lon = -180; lon < 180; lon += 30) { pts = []; for (lat = -90; lat <= 90; lat += 4) pts.push(project(lat, lon, angle)); line(pts); }
-    
-        ctx.fillStyle = '#fff';
-        for (lat = -75; lat <= 75; lat += 15) {
-          var step = 15 / Math.max(Math.cos(lat * Math.PI / 180), .25);
-          for (lon = -180; lon < 180; lon += step) {
-            var p = project(lat, lon, angle);
-            if (p.z > 0) { ctx.globalAlpha = .2 + .7 * p.z; ctx.beginPath(); ctx.arc(p.x, p.y, 2.4 * (.6 + .6 * p.z), 0, 6.283); ctx.fill(); }
-          }
-        }
-        ctx.globalAlpha = 1;
-    
-        var pulse = 0.5 + 0.5 * Math.sin(t / 700);
-        for (var i = 0; i < spots.length; i++) {
-          var s = project(spots[i][0], spots[i][1], angle);
-          if (s.z > 0.05) {
-            var rad = 20 + 5 * pulse;
-            var gl = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, rad);
-            gl.addColorStop(0, 'rgba(244,201,122,.95)'); gl.addColorStop(1, 'rgba(244,201,122,0)');
-            ctx.globalAlpha = Math.min(1, s.z * 1.6);
-            ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(s.x, s.y, rad, 0, 6.283); ctx.fill();
-            ctx.fillStyle = '#fff4d6'; ctx.beginPath(); ctx.arc(s.x, s.y, 4.5, 0, 6.283); ctx.fill();
-          }
-        }
-        ctx.globalAlpha = 1;
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(214,226,250,.85)';
-        ctx.beginPath(); ctx.arc(cx, cy, R, 0, 6.283); ctx.stroke();
-      }
-      function tick(t) { angle += 0.004; draw(t); requestAnimationFrame(tick); }
-      draw(0);
-      if (!reduce) requestAnimationFrame(tick);
-    
-  }
-
-  if (!window.d3 || !window.topojson) { fallback(); return; }
-
-  var ctx = c.getContext('2d');
-  var W = c.width, R = W * 0.44, cx = W / 2, cy = W / 2;
-  var proj = d3.geoOrthographic().scale(R).translate([cx, cy]).clipAngle(90).rotate([-START_LON, -START_LAT]);
-  var path = d3.geoPath(proj, ctx);
-  var sphere = { type: 'Sphere' }, grat = d3.geoGraticule10();
-
-  fetch(DATA_URL).then(function (r) { if (!r.ok) throw new Error('map data'); return r.json(); })
-  .then(function (topo) {
-    var countries = topojson.feature(topo, topo.objects.countries).features;
-    var borders = topojson.mesh(topo, topo.objects.countries, function (a, b) { return a !== b; });
-    var lon = START_LON;
-
-    function draw(t) {
-      proj.rotate([-lon, -START_LAT]);
-      ctx.clearRect(0, 0, W, W);
-
-      // soft atmosphere
-      var halo = ctx.createRadialGradient(cx, cy, R * .98, cx, cy, R * 1.12);
-      halo.addColorStop(0, 'rgba(160,195,255,.35)'); halo.addColorStop(1, 'rgba(160,195,255,0)');
-      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(cx, cy, R * 1.12, 0, 6.283); ctx.fill();
-
-      // ocean
-      var oc = ctx.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R);
-      oc.addColorStop(0, '#3f6fb8'); oc.addColorStop(1, '#17315f');
-      ctx.beginPath(); path(sphere); ctx.fillStyle = oc; ctx.fill();
-
-      // graticule
-      ctx.beginPath(); path(grat); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(190,210,245,.18)'; ctx.stroke();
-
-      // countries
-      var pulse = 0.5 + 0.5 * Math.sin(t / 650);
-      for (var i = 0; i < countries.length; i++) {
-        var f = countries[i];
-        ctx.beginPath(); path(f);
-        ctx.fillStyle = (HIGHLIGHT && f.id === HIGHLIGHT)
-          ? 'rgba(244,' + Math.round(190 + 15 * pulse) + ',' + Math.round(110 + 20 * pulse) + ',1)'
-          : '#dfe8f7';
-        ctx.fill();
-      }
-      ctx.beginPath(); path(borders); ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(31,58,107,.55)'; ctx.stroke();
-
-      // shading for depth
-      var sh = ctx.createRadialGradient(cx - R * .3, cy - R * .35, R * .2, cx, cy, R);
-      sh.addColorStop(0, 'rgba(255,255,255,.10)'); sh.addColorStop(.6, 'rgba(10,25,60,0)'); sh.addColorStop(1, 'rgba(10,25,60,.5)');
-      ctx.beginPath(); path(sphere); ctx.fillStyle = sh; ctx.fill();
-
-      ctx.beginPath(); path(sphere); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(214,226,250,.85)'; ctx.stroke();
-    }
-    function tick(t) { lon += 0.25; draw(t); requestAnimationFrame(tick); }
-    draw(0);
-    if (!reduce) requestAnimationFrame(tick);
-  })
-  .catch(function () { ctx.clearRect(0, 0, W, W); fallback(); });
-})();
-</script>
 </body>
 </html>
