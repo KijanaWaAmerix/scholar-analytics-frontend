@@ -518,6 +518,9 @@ const initSidebar = (user) => {
       ['admin', 'superadmin'].includes(user?.role) ? 'block' : 'none';
   }
 
+  /* Report Settings is for the administrator only */
+  if (!['admin', 'superadmin'].includes(user?.role)) document.querySelectorAll('.nav-item[href="report-settings.html"]').forEach((a) => a.remove());
+
   /* A class teacher gets a "Parent phones" link (admins already have it under Administration) */
   if (user?.role === 'teacher' && !document.querySelector('.nav-item[href="parents.html"]')) {
     const addLink = () => {

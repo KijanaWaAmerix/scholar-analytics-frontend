@@ -1,0 +1,16 @@
+.rs-levels{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.rs-level{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:84px;padding:14px 16px;border:2px solid #cbd5e1;border-radius:12px;background:#fff;color:#0a2540;font:inherit;text-align:left;cursor:pointer}
+.rs-level i{font-size:1.3rem;color:#a51c30;margin-bottom:4px}
+.rs-level b{font-size:1rem}.rs-level span{font-size:.78rem;color:#64748b}
+.rs-level.on{border-color:#0a1931;background:#f3f6fb;box-shadow:0 0 0 3px rgba(10,25,49,.08)}
+.sms-label small{font-weight:400;color:#64748b}
+.rs-teachers{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px}
+.rs-teachers label{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;font-size:.86rem;cursor:pointer}
+.rs-teachers label.on{border-color:#1f7a45;background:#f1faf4;font-weight:700}
+.rs-teachers input{width:18px;height:18px}
+.rs-subjects{display:grid;gap:10px}
+.rs-subj{display:grid;grid-template-columns:minmax(120px,1fr) 1.4fr;gap:8px;align-items:start;padding-bottom:10px;border-bottom:1px solid #eef2f6}
+.rs-subj:last-child{border-bottom:0}
+.rs-subj b{font-size:.88rem;color:#0a2540;padding-top:12px}
+.rs-subj .sms-input + .sms-input{margin-top:6px}
+@media (max-width:520px){.rs-levels{grid-template-columns:1fr}.rs-subj{grid-template-columns:1fr}.rs-subj b{padding-top:0}}
