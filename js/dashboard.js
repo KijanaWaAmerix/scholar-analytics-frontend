@@ -85,8 +85,8 @@ const initWelcome = () => {
   const name = school.schoolName || school.name || 'your school';
   setText('welcomeTitle', `Welcome back, ${first}`);
   setText('welcomeSub', `Here is a summary of ${name} today.`);
-  setText('heroSchool', name);
-  setText('sidebarSchool', name);
+  if (school.schoolName || school.name) { setText('heroSchool', name); setText('sidebarSchool', name); }
+  else if (window.paintSchoolName) window.paintSchoolName();
   setText('todayDate', new Date().toLocaleDateString('en-KE',
     { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
 };
