@@ -8,7 +8,7 @@ initSidebar(user);
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => escapeHtml(String(s ?? ''));
-const state = { exams: [], groups: {}, admin: ['admin', 'superadmin'].includes(user.role), mine: [] };
+const state = { blocked: false, exams: [], groups: {}, admin: ['admin', 'superadmin'].includes(user.role), mine: [] };
 
 const busy = (btn, on) => { btn.classList.toggle('is-busy', on); btn.disabled = on; };
 const showErr = (m) => { const e = $('smsErr'); e.textContent = m || ''; e.hidden = !m; };
@@ -178,7 +178,7 @@ $('smsPreviewBtn').addEventListener('click', async () => {
   $('pvNoPhone').hidden = !d.noPhoneCount;
   $('pvNoPhoneTitle').textContent = `${d.noPhoneCount} learner(s) have no valid parent phone number`;
   $('pvNoPhoneList').innerHTML = (d.noPhone || []).map(x => `<li>${esc(x.name)}${x.raw ? ' — "' + esc(x.raw) + '"' : ''}</li>`).join('');
-  $('smsSendBtn').disabled = !d.recipients;
+  $('smsSendBtn').disabled = !d.recipients || state.blocked;
   $('smsSendBtn').dataset.force = d.alreadySent ? '1' : '';
   $('smsProgress').hidden = true;
   $('smsPreviewCard').hidden = false;
@@ -245,7 +245,19 @@ $('phPrintBtn').addEventListener('click', () => {
 });
 
 kindChanged();
-loadExams(); loadClasses();
+/* Ping Africa sends nothing until the school has an approved Sender ID: say so and keep Send switched off */
+const loadStatus = async () => {
+  if (!state.admin) return;
+  const r = await API.get('/sms/status');
+  if (r?.ok && r.data.ready === false) {
+    state.blocked = true;
+    $('smsBlocked').hidden = false;
+    $('smsBlocked').textContent = r.data.reason || 'Sending is paused for now.';
+    $('smsSendBtn').disabled = true;
+    $('smsSendBtn').title = 'Sending is paused until the Sender ID is approved.';
+  }
+};
+loadStatus(); loadExams(); loadClasses();
 if (state.admin) loadLogs();
 else {                                  /* a class teacher manages phone numbers only; sending is the administrator's */
   $('smsStep2').hidden = true; $('smsPreviewCard').hidden = true; $('smsLogsCard').hidden = true;
