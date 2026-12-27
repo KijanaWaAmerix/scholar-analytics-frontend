@@ -102,7 +102,7 @@ const kindChanged = () => {
   const custom = $('smsKind').value === 'custom';
   $('smsExamBox').hidden = custom;
   $('smsCustomBox').hidden = !custom;
-  $('smsPosBox').hidden = $('smsKind').value !== 'results';
+  $('smsPosBox').hidden = !['results', 'results_full'].includes($('smsKind').value);
   $('smsTwoBox').hidden = $('smsKind').value !== 'results';
   if ($('smsKind').value !== 'results') { $('smsTwo').checked = false; $('smsExam1Box').hidden = true; }
   $('smsPreviewCard').hidden = true;
