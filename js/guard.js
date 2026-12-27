@@ -28,10 +28,9 @@
     for (i = 0; i < ids.length; i++) { n = document.getElementById(ids[i]); if (n && /Loading/.test(n.textContent || '')) return true; }
     return false;
   }
-  function oldBrowser() {
-    try { new Function('a', 'return a?.b ?? 1'); return ''; }
-    catch (e) { return 'Your browser is too old for this app. Please update Chrome (or Safari) from the Play Store / App Store.'; }
-  }
+  /* (The old "browser too old" test used new Function(), which the site's security policy blocks on every
+     browser, so it wrongly said "too old" on up-to-date phones. Removed.) */
+  function oldBrowser() { return ''; }
 
   function el(tag, css, text) { var n = document.createElement(tag); if (css) n.style.cssText = css; if (text) n.textContent = text; return n; }
 
