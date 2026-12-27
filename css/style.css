@@ -1996,10 +1996,8 @@ td.th-actions { text-align: center; }
   .login-card          { padding: 28px 20px; }
 }
 
-/* The Gemini (AI) tools are hidden from the menu until further notice:
-   Schemes of Work, Lesson Plans, Record of Work and Exam Papers.
-   To bring them back: delete this rule (the pages and their data are untouched). */
-.nav-item[href="exam-papers.html"],
-.nav-item[href="schemes.html"],
-.nav-item[href="lesson-plans.html"],
-.nav-item[href="record-of-work.html"] { display: none !important; }
+/* Exam Papers (the Gemini exam writer) stays hidden until further notice. Schemes of Work, Lesson Plans and
+   Record of Work are shown again, using saved lessons only: the "where lessons come from" choice and the
+   Gemini set-up test are hidden. To bring Exam Papers back, delete the first rule. */
+.nav-item[href="exam-papers.html"] { display: none !important; }
+.sch-field:has(> #schSource), .sch-field:has(> #lpFrom), .sch-week-pick:has(> #schSource), #schCheckCard { display: none !important; }
