@@ -58,7 +58,7 @@ const loadSettings = async () => {
 
   /* Academic */
   set('currentYear',     school.academic?.currentYear);
-  set('currentTerm',     school.academic?.currentTerm);
+  set('currentTermSelect', school.academic?.currentTerm);
   set('termOpeningDate', school.academic?.termOpeningDate);
   set('termClosingDate', school.academic?.termClosingDate);
   set('nextTermDate',    school.academic?.nextTermDate);
@@ -135,13 +135,21 @@ async function saveAllSettings() {
     principalName : document.getElementById('principalName')?.value.trim(),
     principalPhone: document.getElementById('principalPhone')?.value.trim(),
     currentYear   : document.getElementById('currentYear')?.value.trim(),
-    currentTerm   : document.getElementById('currentTerm')?.value,
+    currentTerm   : document.getElementById('currentTermSelect')?.value,
     termOpeningDate:document.getElementById('termOpeningDate')?.value.trim(),
     termClosingDate:document.getElementById('termClosingDate')?.value.trim(),
     nextTermDate  : document.getElementById('nextTermDate')?.value.trim(),
   };
 
   /* Validate */
+  if (!/^(19|20)\d{2}$/.test(payload.currentYear || '')) {
+    showToast('Enter the academic year as four digits, e.g. 2027.', 'warning');
+    if (btn)     btn.disabled         = false;
+    if (text)    text.style.display   = 'inline';
+    if (spinner) spinner.style.display= 'none';
+    switchSection('academic');
+    return;
+  }
   if (!payload.schoolName) {
     showToast('School name is required.', 'warning');
     if (btn)     btn.disabled         = false;
@@ -169,6 +177,17 @@ async function saveAllSettings() {
   if (savedTime) savedTime.textContent   = new Date().toLocaleTimeString('en-KE',{
     hour:'2-digit', minute:'2-digit',
   });
+
+  /* the top-right badge follows what was just saved */
+  try {
+    const a = result.data?.school?.academic;
+    if (a) {
+      const sch = Auth.getSchool() || {};
+      sch.academic = { ...(sch.academic || {}), ...a };
+      localStorage.setItem('sa_school', JSON.stringify(sch));
+      window.paintTermBadge && window.paintTermBadge();
+    }
+  } catch { /* ignore */ }
 
   showToast('All settings saved successfully!', 'success');
 }

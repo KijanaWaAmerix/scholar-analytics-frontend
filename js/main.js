@@ -76,7 +76,7 @@ if (reason === 'SESSION_EXPIRED') {
 }
 
 if (reason === 'SESSION_REPLACED') {
-  showLoginError('You were signed out because this account signed in on another device.');
+  showLoginError('You were signed out: this account signed in on a newer device (3 devices are allowed), or an administrator signed it out.');
 }
 
 if (reason === 'SCHOOL_LOCKED' || reason === 'SUBSCRIPTION_EXPIRED') {

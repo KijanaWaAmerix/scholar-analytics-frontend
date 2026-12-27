@@ -468,19 +468,20 @@ async function openAccountsModal(schoolId) {
             <div style="font-size:0.82rem;">${escapeHtml(a.email || '')}${a.phone ? ' · ' + escapeHtml(a.phone) : ''}</div>
             <div style="font-size:0.75rem;color:var(--text-soft);">
               Last login: ${a.lastLogin ? escapeHtml(new Date(a.lastLogin).toLocaleString()) : 'never'}
-              · ${a.signedIn ? 'signed in on a device' : 'not signed in'}
+              · <strong>${a.deviceCount || 0} of ${a.maxDevices || 3} devices</strong> ${a.signedIn ? 'signed in' : '(not signed in)'}
             </div>
+            ${(a.devices || []).map(d => `<div style="font-size:0.75rem;color:var(--text-soft);padding-left:10px;">• ${escapeHtml(d.device || 'Unknown device')} · since ${escapeHtml(new Date(d.since).toLocaleString())}${d.ip ? ' · ' + escapeHtml(d.ip) : ''}</div>`).join('')}
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn-cancel" data-signout="${escapeHtml(a._id)}">Sign out device</button>
+            <button class="btn-cancel" data-signout="${escapeHtml(a._id)}">Sign out all devices</button>
             <button class="btn-cancel" data-reset="${escapeHtml(a._id)}">Set new password</button></div>
         </div>
         <div id="pw-${escapeHtml(a._id)}"></div>
       </div>`).join('');
     box.querySelectorAll('[data-signout]').forEach(b => b.addEventListener('click', async () => {
-      if (!confirm('Sign this account out of its device now?')) return;
+      if (!confirm('Sign this account out of ALL its devices now?')) return;
       const r = await API.post('/superadmin/users/' + b.dataset.signout + '/signout', {});
-      showToast(r.ok ? 'Signed out.' : ((r.data && r.data.message) || 'Failed'), r.ok ? 'success' : 'error');
+      showToast(r.ok ? 'Signed out of all devices.' : ((r.data && r.data.message) || 'Failed'), r.ok ? 'success' : 'error');
     }));
     box.querySelectorAll('[data-reset]').forEach(b => b.addEventListener('click', () => resetAccountPassword(b.dataset.reset, b)));
   } catch (e) {

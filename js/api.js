@@ -539,13 +539,27 @@ const initSidebar = (user) => {
     });
   }
 
-  const school = Auth.getSchool();
-  const currentTermEl = document.getElementById('currentTerm');
-  if (currentTermEl && school) {
-    /* the saved year/term live under school.academic; fall back to this year, never a fixed one */
-    const term = school.academic?.currentTerm || school.currentTerm || 1;
-    const year = school.academic?.currentYear || school.currentYear || new Date().getFullYear();
-    currentTermEl.textContent = `Term ${term} • ${year}`;
+  /* Top-right term badge: the term and year the admin entered in Settings.
+     Drawn from the saved copy at once, then refreshed from the server. */
+  const paintTerm = () => {
+    const el = document.getElementById('currentTerm');
+    if (!el) return;
+    const a = Auth.getSchool()?.academic;
+    el.textContent = (a && a.currentTerm && a.currentYear)
+      ? `Term ${a.currentTerm} \u2022 ${a.currentYear}` : '';
+    document.querySelectorAll('#heroTerm').forEach(h => { h.textContent = el.textContent; });
+  };
+  window.paintTermBadge = paintTerm;
+  paintTerm();
+  if (Auth.getSchool() && user?.role !== 'superadmin' && !localStorage.getItem('sa_viewing')) {
+    API.get('/settings').then(r => {
+      const a = r?.ok && r.data?.school?.academic;
+      if (!a) return;
+      const sch = Auth.getSchool() || {};
+      sch.academic = { ...(sch.academic || {}), ...a };
+      localStorage.setItem('sa_school', JSON.stringify(sch));
+      paintTerm();
+    }).catch(() => {});
   }
 
   /* Sidebar toggle */
@@ -595,7 +609,9 @@ const initSidebar = (user) => {
   });
 
   /* Logout */
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    /* free this device's place (3 devices are allowed); never wait more than 1.5 s */
+    try { await Promise.race([API.post('/auth/logout', {}), new Promise(r => setTimeout(r, 1500))]); } catch { /* ignore */ }
     Auth.clearSession();
     window.location.href = '../pages/login.html';
   };
@@ -684,8 +700,12 @@ const Skeleton = {
    NO SERVICE WORKER — remove any old one still on this device
 ══════════════════════════════════════════════════════════ */
 if ('serviceWorker' in navigator) {
+  /* the only worker allowed is the small Marks Entry one (marks-sw.js, offline marks) */
   navigator.serviceWorker.getRegistrations()
-    .then(regs => regs.forEach(r => r.unregister()))
+    .then(regs => regs.forEach(r => {
+      const u = (r.active || r.waiting || r.installing)?.scriptURL || '';
+      if (!/\/marks-sw\.js$/.test(u)) r.unregister();
+    }))
     .catch(() => {});
   if (window.caches) {
     caches.keys()
