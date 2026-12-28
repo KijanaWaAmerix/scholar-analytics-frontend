@@ -414,7 +414,63 @@ const renderResult = ({ summary, rows }) => {
 
   $('schResult').hidden = false;
   $('schResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setupRecordPickers(rows);
 };
+
+/* ── Record of work: pick a sub-topic, a topic and a lesson ─────────
+   Each option holds row numbers, so the choice narrows the rows. */
+let recRows = [];
+let recTopics = {};
+const recLessonRows = () => recRows.filter((r) => r.type === 'LESSON');
+const recTopicOf = (r) => recTopics[`${r.subStrandId}:${r.lessonInSubStrand}`] || '';
+const fillSelect = (id, first, items) => {
+  const el = $(id);
+  if (!el) return;
+  el.innerHTML = `<option value="">${esc(first)}</option>` +
+    items.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+};
+const recSelected = () => {
+  let list = recLessonRows();
+  const sub = $('recSub')?.value, topic = $('recTopic')?.value, lesson = $('recLesson')?.value;
+  if (sub)    list = list.filter((r) => String(r.subStrandId) === sub);
+  if (topic)  list = list.filter((r) => (recTopicOf(r) || `Lessons ${r.lessonInSubStrand}`) === topic);
+  if (lesson) list = list.filter((r) => String(recRows.indexOf(r)) === lesson);
+  return list;
+};
+const recRefresh = (level) => {
+  const lessons = recLessonRows();
+  const sub = $('recSub').value;
+  const inSub = sub ? lessons.filter((r) => String(r.subStrandId) === sub) : lessons;
+  if (level <= 1) {
+    const names = [...new Set(inSub.map((r) => recTopicOf(r) || `Lessons ${r.lessonInSubStrand}`))];
+    fillSelect('recTopic', 'All topics', names.map((n) => [n, n]));
+  }
+  if (level <= 2) {
+    const topic = $('recTopic').value;
+    const inTopic = topic ? inSub.filter((r) => (recTopicOf(r) || `Lessons ${r.lessonInSubStrand}`) === topic) : inSub;
+    fillSelect('recLesson', 'All lessons', inTopic.map((r) => [
+      recRows.indexOf(r),
+      `Lesson ${r.lessonInSubStrand} of ${r.lessonsInSubStrand} · ${r.day || ''} ${fmtDate(r.date)}`.replace(/\s+/g, ' '),
+    ]));
+  }
+  const n = recSelected().length;
+  if ($('recCount')) $('recCount').textContent = `${n} lesson${n === 1 ? '' : 's'} will go in the record of work.`;
+};
+const setupRecordPickers = async (rows) => {
+  if (!$('recSub')) return;
+  recRows = rows;
+  recTopics = {};
+  const seen = new Map();
+  recLessonRows().forEach((r) => { if (!seen.has(r.subStrandId)) seen.set(r.subStrandId, `${r.subStrandId} ${r.subStrand}`); });
+  fillSelect('recSub', 'All sub-topics', [...seen.entries()]);
+  recRefresh(1);
+  recTopics = await topicNames(rows);
+  if (recRows !== rows) return;
+  recRefresh(1);
+};
+['recSub', 'recTopic', 'recLesson'].forEach((id, i) => {
+  $(id)?.addEventListener('change', () => recRefresh(i + 1));
+});
 
 
 /* ══════════════════════════════════════════════════════════
@@ -759,7 +815,7 @@ const exportDoc = async (kind, format, button) => {
   }
 
   const specs = kind === 'scheme' ? [buildSchemeSpec(t, lastResult.rows, $('schShowDates')?.checked)]
-              : buildRecordSpecs(t, lastResult.rows, $('schWeek')?.value, await topicNames(lastResult.rows));
+              : buildRecordSpecs(t, $('recSub') ? recSelected() : lastResult.rows, $('schWeek')?.value, await topicNames(lastResult.rows));
 
   if (!specs.length) return showError('There are no lessons to put in this document.');
 
