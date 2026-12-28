@@ -48,6 +48,32 @@ const DocExport = (() => {
 
   const forWord = (value) => String(value ?? '');
 
+  /* ── Last safety net: stamps from download sites ("Page |.", "lOMoARcPSD|75135383", "Scan to open on Studocu")
+     are also removed from everything that goes into a file, whatever the server sent. ── */
+  const JUNK = [
+    /Downloaded by[^\n|]*?(?:\([^)\n]*\))?\s*lOMoARcPSD\s*\|?\s*\d*\.?/gi,
+    /\bPage\s*\|\s*\d{1,3}\b\.?/gi,
+    /\bPage\s*\|\s*(?:lOMoARcPSD\s*\|?\s*\d+)?\.?/gi,
+    /lOMoARcPSD\s*\|?\s*\d*\.?/gi,
+    /Scan to open on Studocu/gi,
+    /Studocu is not sponsored or endorsed by any college or university\.?/gi,
+    /\bStudocu\b/gi,
+    /Property of (?:the )?KICD[^.\n]*\.?/gi,
+    /\bNot for Sale\b\.?/gi,
+  ];
+  const SUSPECT = /Page\s*\||lOMoARcPSD|Studocu|Downloaded by|Property of|Not for Sale|[\u200b\ufeff\u00ad]/i;
+  const cleanJunk = (v) => {
+    if (typeof v === 'string') {
+      if (!SUSPECT.test(v)) return v;
+      let t = v.replace(/[\u200b\ufeff\u00ad]/g, '');
+      JUNK.forEach((re) => { t = t.replace(re, ' '); });
+      return t.replace(/[ \t]{2,}/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/[ \t]+([,.;:])/g, '$1').replace(/(^|\n)[ \t]+/g, '$1').trim();
+    }
+    if (Array.isArray(v)) return v.map(cleanJunk);
+    if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach((k) => { o[k] = cleanJunk(v[k]); }); return o; }
+    return v;
+  };
+
   const safeName = (text) =>
     String(text || '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 
@@ -63,7 +89,8 @@ const META_PORTRAIT  = [0.21, 0.29, 0.21, 0.29];
 
 const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fillColor: WHITE };
 
-  const buildPdf = (specs) => {
+  const buildPdf = (rawSpecs) => {
+    const specs = cleanJunk(rawSpecs);
     const { jsPDF } = window.jspdf;
     const first = specs[0];
     const doc = new jsPDF({ orientation: first.orientation, unit: 'mm', format: 'a4' });
@@ -253,7 +280,8 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
   };
 
   /* ── Word ────────────────────────────────────────────────── */
-  const buildDocx = (specs) => {
+  const buildDocx = (rawSpecs) => {
+    const specs = cleanJunk(rawSpecs);
     const {
       Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType,
       BorderStyle, PageOrientation, Footer, PageNumber, VerticalAlign, Tab,
@@ -461,7 +489,7 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
     });
   };
 
-  return { downloadPdf, downloadDocx, printPdf, safeName, fitWidths };
+  return { downloadPdf, downloadDocx, printPdf, safeName, fitWidths, cleanJunk };
 })();
 
 window.DocExport = DocExport;
