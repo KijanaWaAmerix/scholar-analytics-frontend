@@ -83,10 +83,10 @@
   }
 
   function render() {
-    var old = oldBrowser(), slow = slowestMs(), stuck = stillLoadingText() && (Date.now() - t0 > 10000);
+    var old = oldBrowser(), slow = 0 /* a slow answer alone is not announced: only real problems are shown */, stuck = stillLoadingText() && (Date.now() - t0 > 45000);
     var srvErr = recentServerError();
-    if (!old && slow < 8000 && !stuck && !srvErr && !errs.length) { if (shownAt && Date.now() - shownAt > 1500) { hide(); shownAt = 0; } return; }
-    if (!old && slow < 8000 && !stuck && !srvErr) { return; }   /* a stray error alone is not shown */
+    if (!old && !stuck && !srvErr && !errs.length) { if (shownAt && Date.now() - shownAt > 1500) { hide(); shownAt = 0; } return; }
+    if (!old && !stuck && !srvErr) { return; }   /* a stray error alone is not shown */
     var key = old ? 'o' : srvErr ? 'e' + srvErr.at : slow >= 8000 ? 's' + Math.floor(slow / 5000) : 'x';
     var b = ensureBar();
     if (b.getAttribute('data-k') === key) return;
@@ -95,7 +95,6 @@
     shownAt = Date.now();
     var msg = old ? old
       : srvErr ? describe(srvErr)
-      : slow >= 8000 ? 'Still connecting to the server (' + Math.round(slow / 1000) + 's). Your network is slow, or the server is waking up. Please wait, or retry.'
       : 'This page could not finish loading.';
     b.appendChild(el('div', 'font-weight:700', msg));
     if (!old && errs.length) b.appendChild(el('div', 'margin-top:4px;font-size:12px;opacity:.85', 'Details: ' + errs.slice(0, 3).join(' | ')));
