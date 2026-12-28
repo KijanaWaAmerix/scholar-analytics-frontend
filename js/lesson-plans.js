@@ -155,7 +155,7 @@ const EXTRA = {
         extension: 'Extension activity', parental: 'Parental and community involvement', reflection: "Teacher's reflection",
         extText: (t) => `Learners find examples related to "${t}" at home or in their community and share them in the next lesson.`,
         parText: (t) => `Learners discuss "${t}" with parents or guardians and how it is used in daily life at home.`,
-        junior: 'JUNIOR SCHOOL', primary: 'PRIMARY SCHOOL' },
+        junior: 'JUNIOR SCHOOL', primary: 'PRIMARY SCHOOL', pre: 'PRE-PRIMARY' },
   sw: { dur: 'MUDA', lessonTitle: 'SOMO', lessonNo: 'NAMBA YA SOMO',
         stage: 'Hatua', teacherAct: 'Shughuli za mwalimu', learnerAct: 'Shughuli za wanafunzi', time: 'Muda',
         breakdown: (m) => `Mgawanyo wa somo la dakika ${m}`, min: 'dak',
@@ -167,7 +167,7 @@ const EXTRA = {
         extension: 'Shughuli ya ziada', parental: 'Ushirikishwaji wa wazazi na jamii', reflection: 'Tafakari ya mwalimu',
         extText: (t) => `Wanafunzi hutafuta mifano inayohusiana na "${t}" nyumbani au katika jamii na kuishiriki katika somo lijalo.`,
         parText: (t) => `Wanafunzi huzungumza na wazazi au walezi kuhusu "${t}" na jinsi inavyotumika maishani nyumbani.`,
-        junior: 'SHULE YA SEKONDARI MSINGI', primary: 'SHULE YA MSINGI' },
+        junior: 'SHULE YA SEKONDARI MSINGI', primary: 'SHULE YA MSINGI', pre: 'CHEKECHEA' },
 };
 
 const numbered = (items) => (items || []).map((i, k) => `${k + 1}. ${String(i).replace(/^[•\-\d.)\s]+/, '')}`).join('\n');
@@ -227,7 +227,9 @@ const sections = (cur) => {
 const buildSpec = (cur) => {
   const { fields: f, lang, labels: L } = cur;
   const X = TEXT[lang], E = EXTRA[lang];
-  const level = Number(f.grade) >= 7 ? E.junior : E.primary;
+  const raw = String(f.grade).trim();
+  const gNum = Number(raw.replace(/[^\d-]/g, ''));
+  const level = /^pp/i.test(raw) || (raw !== '' && gNum <= 0) ? E.pre : gNum >= 7 ? E.junior : E.primary;
   return {
     orientation: 'portrait',
     title      : L.lessonPlan,
@@ -372,6 +374,30 @@ document.querySelector('.sch-downloads').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-fmt]');
   if (btn) exportDoc(btn.dataset.fmt, btn);
 });
+
+/* ── Check the curriculum designs ─────────────────────────── */
+const LEVEL_TXT = { ok: ['ok', '#1f7a45'], default: ['standard wording', '#64748b'], few: ['a few missing', '#9a6b00'], weak: ['weak', '#c2410c'], missing: ['missing', '#b3261e'] };
+const STATUS_TXT = { good: ['Good', '#1f7a45'], check: ['Check', '#c2410c'], poor: ['Poor', '#b3261e'], missing: ['Empty', '#b3261e'] };
+const runAudit = async () => {
+  const btn = $('lpAuditBtn'), out = $('lpAuditOut');
+  btn.disabled = true; out.innerHTML = '<p class="sch-doc-note">Checking every design…</p>';
+  const res = await API.get('/schemes/audit');
+  btn.disabled = false;
+  if (!res?.ok) { out.innerHTML = `<p class="sch-error" style="display:block">${esc(res?.data?.message || 'Could not check the designs. Please try again.')}</p>`; return; }
+  const list = res.data.designs || [];
+  const problems = list.filter((d) => d.status !== 'good');
+  out.innerHTML = `<p style="margin:0 0 8px"><strong>${list.length}</strong> designs checked. <strong style="color:${problems.length ? '#c2410c' : '#1f7a45'}">${problems.length ? `${problems.length} need attention` : 'All are complete'}</strong>.` +
+    (res.data.storageProblem ? ` <span style="color:#b3261e">Storage problem: ${esc(res.data.storageProblem)}</span>` : '') + '</p>' +
+    '<div class="table-wrapper"><table class="students-table"><thead><tr><th>Grade</th><th>Learning area</th><th>Sub-strands</th><th>Lessons</th><th>Result</th><th>What is thin or missing</th></tr></thead><tbody>' +
+    list.map((d) => {
+      const st = STATUS_TXT[d.status] || STATUS_TXT.check;
+      const gaps = d.sections.filter((x) => x.level !== 'ok').map((x) => `${esc(x.label)}: <span style="color:${LEVEL_TXT[x.level][1]}">${esc(LEVEL_TXT[x.level][0])}${x.missing ? ` (${x.missing} of ${d.subStrands})` : ''}</span>`);
+      if (d.noLessons) gaps.push(`<span style="color:#b3261e">${d.noLessons} sub-strands have no lesson count</span>`);
+      if (d.estimatedLessonCounts) gaps.push(`${d.estimatedLessonCounts} lesson counts were estimated`);
+      return `<tr><td>${esc(gradeLabel(d.grade))}</td><td>${esc(d.learningArea)}</td><td>${esc(d.subStrands)}</td><td>${esc(d.lessons)}</td><td><strong style="color:${st[1]}">${st[0]}</strong></td><td>${gaps.join('<br>') || '-'}</td></tr>`;
+    }).join('') + '</tbody></table></div>';
+};
+$('lpAuditBtn').addEventListener('click', runAudit);
 
 initFields();
 loadDesigns();
