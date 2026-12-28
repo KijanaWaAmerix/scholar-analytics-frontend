@@ -406,8 +406,8 @@ const loadDashboard = async () => {
   hideBanner();
   $('kpiGrid')?.classList.add('is-loading');
   chartLoading(true);
-  /* never stay on "loading": tell the person if it is slow (a sleeping server can take ~40 s) */
-  const slow = setTimeout(() => showBanner('Still working…', 'The server is waking up, this can take up to a minute.', true), 12000);
+  /* never stay on "loading": tell the person if it is slow (a slow connection can take ~40 s) */
+  const slow = setTimeout(() => showBanner('Loading…', 'Your dashboard is loading. Please wait a moment.', true), 12000);
 
   try {
     /* independent requests start together */
