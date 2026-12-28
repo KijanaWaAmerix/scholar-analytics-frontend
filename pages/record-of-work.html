@@ -109,7 +109,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <h2 class="page-header-title">Record of Work</h2>
-          <p class="page-header-sub">Fill in your name, learning area, grade, term and choose the week. The lessons taught that week are listed with the topic covered.</p>
+          <p class="page-header-sub">Fill in your details, load the term, then choose the sub-topic, topic and the lesson you want. Leave them on “All” to get the whole term.</p>
         </div>
       </div>
 
@@ -151,10 +151,6 @@
               <option value="3">Term 3</option>
             </select>
           </div>
-          <div class="sch-field">
-            <label>&nbsp;</label>
-            <div class="sch-static sch-hint">Your name and TSC No. are remembered for next time.</div>
-          </div>
         </div>
       </div>
 
@@ -178,8 +174,16 @@
             <select id="schStart" disabled></select>
           </div>
           <div class="sch-field">
+            <label for="schStartLesson">Begin at lesson</label>
+            <select id="schStartLesson" disabled></select>
+          </div>
+          <div class="sch-field">
             <label for="schEnd">End at</label>
             <select id="schEnd" disabled></select>
+          </div>
+          <div class="sch-field">
+            <label for="schEndLesson">Stop at lesson</label>
+            <select id="schEndLesson" disabled></select>
           </div>
           <div class="sch-field">
             <label>Lessons per week</label>
@@ -215,6 +219,12 @@
           <div class="sch-chips" id="schChips"></div>
         </div>
 
+        <div style="display:none" aria-hidden="true">
+          <input type="number" id="schExtra" value="0"/>
+          <div id="schResStrands" hidden></div>
+          <input type="checkbox" id="schShowDates"/>
+        </div>
+
         <div class="sch-actions">
           <button type="button" class="btn btn-primary" id="schGenerate">
             <i class="fas fa-wand-magic-sparkles"></i> Load the lessons
@@ -226,6 +236,7 @@
       <!-- Result -->
       <div id="schResult" hidden>
 
+        <div style="display:none" aria-hidden="true">
         <div class="analytics-card sch-writer">
           <div class="analytics-card-header">
             <h3 class="analytics-card-title"><i class="fas fa-pen-to-square"></i> Lesson content</h3>
@@ -244,30 +255,37 @@
           <div class="sch-progress" id="schProgress" hidden><div class="sch-progress-bar" id="schProgressBar"></div></div>
         </div>
 
+        </div>
+
         <div class="analytics-card sch-downloads">
           <div class="analytics-card-header">
             <h3 class="analytics-card-title"><i class="fas fa-download"></i> Download or print</h3>
           </div>
-          <div class="sch-doc-row">
-            <div class="sch-doc-name"><strong>Scheme of work</strong><span>All weeks, one table</span></div>
-            <div class="sch-doc-btns">
-              <button type="button" class="btn btn-primary btn-sm" data-doc="scheme" data-fmt="pdf"><i class="fas fa-file-pdf"></i> PDF</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-doc="scheme" data-fmt="docx"><i class="fas fa-file-word"></i> Word</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-doc="scheme" data-fmt="print"><i class="fas fa-print"></i> Print</button>
+          <div class="sch-form rec-pick">
+            <div class="sch-field">
+              <label for="recSub">Sub-topic</label>
+              <select id="recSub"><option value="">All sub-topics</option></select>
+            </div>
+            <div class="sch-field">
+              <label for="recTopic">Topic</label>
+              <select id="recTopic"><option value="">All topics</option></select>
+            </div>
+            <div class="sch-field">
+              <label for="recLesson">Lesson</label>
+              <select id="recLesson"><option value="">All lessons</option></select>
             </div>
           </div>
-          <div class="sch-field sch-week-pick">
-            <label for="schWeek">Week</label>
-            <select id="schWeek"><option value="">All weeks</option></select>
-          </div>
+          <p class="sch-doc-note" id="recCount"></p>
+          <div style="display:none" aria-hidden="true"><select id="schWeek"><option value="">All weeks</option></select></div>
           <div class="sch-doc-row">
-            <div class="sch-doc-name"><strong>Record of work covered</strong><span>One page for each week, with the sign-off rows</span></div>
+            <div class="sch-doc-name"><strong>Record of work covered</strong><span>Only the lessons you chose, with the sign-off rows</span></div>
             <div class="sch-doc-btns">
               <button type="button" class="btn btn-primary btn-sm" data-doc="record" data-fmt="pdf"><i class="fas fa-file-pdf"></i> PDF</button>
               <button type="button" class="btn btn-secondary btn-sm" data-doc="record" data-fmt="docx"><i class="fas fa-file-word"></i> Word</button>
               <button type="button" class="btn btn-secondary btn-sm" data-doc="record" data-fmt="print"><i class="fas fa-print"></i> Print</button>
             </div>
           </div>
+          <div style="display:none" aria-hidden="true">
           <div class="sch-doc-row">
             <div class="sch-doc-name"><strong>Lesson plans</strong><span>One page for each lesson (needs the lesson content)</span></div>
             <div class="sch-doc-btns">
@@ -277,8 +295,12 @@
             </div>
           </div>
           <p class="sch-doc-note" id="schDocNote">Write the lesson content first. Until then the outcomes, activities and questions columns of the scheme stay empty.</p>
+          </div>
         </div>
 
+        <div class="sch-shortfall" id="schShortfall" hidden></div>
+
+        <div style="display:none" aria-hidden="true">
         <div class="analytics-kpi-grid">
           <div class="kpi-card" data-color="blue">
             <div class="kpi-icon"><i class="fas fa-list-check"></i></div>
@@ -310,7 +332,6 @@
           </div>
         </div>
 
-        <div class="sch-shortfall" id="schShortfall" hidden></div>
 
         <div class="analytics-card">
           <div class="analytics-card-header">
@@ -331,6 +352,7 @@
             </table>
           </div>
         </div>
+        </div>
       </div>
 
     </main>
@@ -344,6 +366,7 @@
 <script src="../vendor/js/docx.js"></script>
 <script src="../js/api.js"></script>
 <script src="../js/docs-export.js"></script>
+<script src="../js/resource-settings.js"></script>
 <script src="../js/schemes.js"></script>
 </body>
 </html>
