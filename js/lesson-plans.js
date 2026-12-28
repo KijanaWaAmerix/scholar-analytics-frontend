@@ -141,41 +141,97 @@ const typedResources = (cur) => {
   return design && sub && typeof ResourceSettings !== 'undefined' ? ResourceSettings.override(design.key, sub.strandId) : null;
 };
 
+/* The lesson plan follows the CBC layout: particulars, sections 1 to 11, and a stage table for the lesson development.
+   Competencies, values, PCIs, inquiry questions, outcomes, resources and assessment come from the curriculum design. */
+const EXTRA = {
+  en: { dur: 'DURATION', lessonTitle: 'LESSON', lessonNo: 'LESSON NUMBER',
+        stage: 'Stage', teacherAct: "Teacher's activities", learnerAct: "Learners' activities", time: 'Time',
+        breakdown: (m) => `${m}-minute lesson breakdown`, min: 'min',
+        dev1: 'Lesson development 1', dev2: 'Lesson development 2',
+        introL: 'Recall earlier learning and respond to questions.', concT: 'Summarises the lesson and asks assessment questions.',
+        concL: 'Answer questions and give examples.', refT: 'Evaluates achievement of the learning outcomes.', refL: 'Participate in feedback.',
+        guide: (t) => `Guides learners: ${t}`,
+        assessLead: 'The teacher assesses learners through:',
+        extension: 'Extension activity', parental: 'Parental and community involvement', reflection: "Teacher's reflection",
+        extText: (t) => `Learners find examples related to "${t}" at home or in their community and share them in the next lesson.`,
+        parText: (t) => `Learners discuss "${t}" with parents or guardians and how it is used in daily life at home.`,
+        junior: 'JUNIOR SCHOOL', primary: 'PRIMARY SCHOOL' },
+  sw: { dur: 'MUDA', lessonTitle: 'SOMO', lessonNo: 'NAMBA YA SOMO',
+        stage: 'Hatua', teacherAct: 'Shughuli za mwalimu', learnerAct: 'Shughuli za wanafunzi', time: 'Muda',
+        breakdown: (m) => `Mgawanyo wa somo la dakika ${m}`, min: 'dak',
+        dev1: 'Ukuzaji wa somo 1', dev2: 'Ukuzaji wa somo 2',
+        introL: 'Wanakumbuka yale waliyojifunza awali na kujibu maswali.', concT: 'Anafupisha somo na kuuliza maswali ya tathmini.',
+        concL: 'Wanajibu maswali na kutoa mifano.', refT: 'Anatathmini kufikiwa kwa matokeo ya kujifunza.', refL: 'Wanashiriki katika maoni.',
+        guide: (t) => `Anawaongoza wanafunzi: ${t}`,
+        assessLead: 'Mwalimu anatathmini wanafunzi kupitia:',
+        extension: 'Shughuli ya ziada', parental: 'Ushirikishwaji wa wazazi na jamii', reflection: 'Tafakari ya mwalimu',
+        extText: (t) => `Wanafunzi hutafuta mifano inayohusiana na "${t}" nyumbani au katika jamii na kuishiriki katika somo lijalo.`,
+        parText: (t) => `Wanafunzi huzungumza na wazazi au walezi kuhusu "${t}" na jinsi inavyotumika maishani nyumbani.`,
+        junior: 'SHULE YA SEKONDARI MSINGI', primary: 'SHULE YA MSINGI' },
+};
+
+const numbered = (items) => (items || []).map((i, k) => `${k + 1}. ${String(i).replace(/^[•\-\d.)\s]+/, '')}`).join('\n');
+const dashed   = (items) => (items || []).map((i) => `- ${String(i).replace(/^[•\-\s]+/, '')}`).join('\n');
+
+/* rows of the document: { heading }, { text }, { cells, bold } */
 const sections = (cur) => {
   const { labels: L, lang, lesson } = cur;
-  const X = TEXT[lang];
+  const X = TEXT[lang], E = EXTRA[lang];
   const c = lesson.content;
   const total = cur.designMinutes;
+  const topic = cur.topicLabel;
 
-  const dev = (c.development || [])
-    .map((d) => `${d.title}\n${(d.steps || []).map((s, i) => `${i + 1}. ${s}`).join('\n')}`)
-    .join('\n\n');
+  const parts = (c.development || []).filter((d) => d && (d.title || (d.steps || []).length));
+  const steps = (d) => (d.steps || []).map((x) => `- ${String(x).replace(/^[•\-\s]+/, '')}`).join('\n');
+  const first = parts[0], rest = parts.slice(1);
+  const devMinutes = Math.max(10, total - 15);
+  const t1 = rest.length ? Math.round(devMinutes * 0.4 / 5) * 5 || 5 : devMinutes;
+  const devRows = [];
+  if (first) devRows.push([E.dev1, E.guide(first.title || topic), steps(first), `${t1} ${E.min}`]);
+  if (rest.length) {
+    devRows.push([E.dev2, E.guide(rest.map((d) => d.title).filter(Boolean).join('; ') || topic), rest.map(steps).filter(Boolean).join('\n'), `${devMinutes - t1} ${E.min}`]);
+  }
 
-  return [
-    [L.outcomes, `${L.outcomesLead}\n${bullets(c.outcomes)}`],
-    [L.kiq, bullets(c.kiqs)],
-    [X.competencies, plain(c.competencies)],
-    [X.values, plain(c.values)],
-    [X.pcis, plain(c.pcis)],
-    [L.resources, bullets(typedResources(cur) || c.resources)],
-    [L.organisation, c.organisation],
-    [`${L.introduction} (5 ${X.minutes})`, bullets(c.introduction)],
-    [`${L.development} (${total - 10} ${X.minutes})`, dev],
-    [L.experiences, `${L.experiencesLead}\n${bullets(c.experiences)}`],
-    [L.extended, bullets(c.extended)],
-    [`${L.conclusion} (5 ${X.minutes})`, bullets(c.conclusion)],
-    [L.assessment, bullets(c.assessment)],
-    [L.reflection, ''],
-  ].filter(([, v]) => v !== undefined);
+  const rows = [
+    { heading: `1. ${L.outcomes}` },
+    { text: `${L.outcomesLead}\n${numbered(c.outcomes)}` },
+    { heading: `2. ${L.kiq}` },
+    { text: dashed(c.kiqs) },
+    { heading: `3. ${X.competencies}` },
+    { text: dashed(c.competencies) },
+    { heading: `4. ${X.pcis}` },
+    { text: dashed((c.pcis || []).map((i) => String(i).split(':')[0].trim())) },
+    { heading: `5. ${X.values}` },
+    { text: dashed((c.values || []).map((i) => String(i).split(':')[0].trim())) },
+    { heading: `6. ${L.resources}` },
+    { text: dashed(typedResources(cur) || c.resources) },
+    { heading: `7. ${L.development}` },
+    { text: E.breakdown(total) },
+    { cells: [E.stage, E.teacherAct, E.learnerAct, E.time], bold: true },
+    [L.introduction, (c.introduction || []).join(' '), E.introL, `5 ${E.min}`],
+    ...devRows,
+    [L.conclusion, (c.conclusion || []).join(' ') || E.concT, E.concL, `5 ${E.min}`],
+    [L.reflection, E.refT, E.refL, `5 ${E.min}`],
+    { heading: `8. ${L.assessment}` },
+    { text: `${E.assessLead}\n${dashed(c.assessment)}` },
+    { heading: `9. ${E.extension}` },
+    { text: (c.extended || []).length ? dashed(c.extended) : E.extText(topic) },
+    { heading: `10. ${E.parental}` },
+    { text: E.parText(topic) },
+    { heading: `11. ${E.reflection}` },
+    { text: '\n\n\n' },
+  ];
+  return rows.filter((r) => !(r.text !== undefined && !String(r.text).trim() && r.text !== '\n\n\n'));
 };
 
 const buildSpec = (cur) => {
   const { fields: f, lang, labels: L } = cur;
-  const X = TEXT[lang];
+  const X = TEXT[lang], E = EXTRA[lang];
+  const level = Number(f.grade) >= 7 ? E.junior : E.primary;
   return {
     orientation: 'portrait',
     title      : L.lessonPlan,
-    subtitle   : `${gradeLabel(f.grade)} ${f.area} – ${cur.topicLabel}`.toUpperCase(),
+    subtitle   : `${level} – ${gradeLabel(f.grade)}`.toUpperCase(),
     meta: [
       [[X.school, f.school]],
       [[X.teacher, f.teacher], [X.roll, f.roll]],
@@ -183,10 +239,15 @@ const buildSpec = (cur) => {
       [[X.date, longDate(f.date)], [X.time, f.time]],
       [[X.strand, f.strand]],
       [[X.sub, f.sub]],
+      [[E.lessonTitle, cur.topicLabel]],
+      [[E.dur, `${cur.designMinutes} ${X.minutes}`], [E.lessonNo, String(cur.lesson.lessonNo || 1)]],
     ],
+    noHead: true,
     columns: [
-      { header: X.head[0], width: 26 },
-      { header: X.head[1], width: 74 },
+      { header: E.stage, width: 20 },
+      { header: E.teacherAct, width: 36 },
+      { header: E.learnerAct, width: 36 },
+      { header: E.time, width: 8 },
     ],
     rows: sections(cur),
   };
@@ -257,8 +318,12 @@ const write = async () => {
 
 const render = () => {
   const rows = sections(current);
-  $('lpPreview').innerHTML = rows.map(([k, v]) =>
-    `<tr><th style="width:26%;text-align:left;vertical-align:top">${esc(k)}</th><td style="white-space:pre-line">${esc(v)}</td></tr>`).join('');
+  $('lpPreview').innerHTML = rows.map((r) => {
+    if (r.heading !== undefined) return `<tr><th colspan="4" style="text-align:left;background:#f1f3f6">${esc(r.heading)}</th></tr>`;
+    if (r.text !== undefined)    return `<tr><td colspan="4" style="white-space:pre-line">${esc(r.text)}</td></tr>`;
+    if (r.cells)                 return `<tr>${r.cells.map((c) => `<th style="text-align:left;vertical-align:top">${esc(c)}</th>`).join('')}</tr>`;
+    return `<tr>${r.map((c, i) => `<${i === 0 ? 'th' : 'td'} style="text-align:left;vertical-align:top;white-space:pre-line">${esc(c)}</${i === 0 ? 'th' : 'td'}>`).join('')}</tr>`;
+  }).join('');
   $('lpDocName').textContent = `${current.fields.sub} – ${current.topicLabel}`;
   const src = current.lesson.source;
   $('lpSource').textContent =
