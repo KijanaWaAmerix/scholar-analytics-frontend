@@ -148,15 +148,21 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
               colSpan: spec.columns.length,
               styles: { halign: 'center', fontStyle: 'bold', fontSize: fontSize + 1.5, cellPadding: 3 },
             }]
+          : row.heading !== undefined
+          ? [{ content: forPdf(row.heading), colSpan: spec.columns.length, styles: { fontStyle: 'bold', fillColor: [235, 235, 235], cellPadding: 2.4 } }]
+          : row.text !== undefined
+          ? [{ content: forPdf(row.text), colSpan: spec.columns.length }]
+          : row.cells !== undefined
+          ? row.cells.map((c) => ({ content: forPdf(c), styles: { fontStyle: row.bold ? 'bold' : 'normal', fillColor: row.bold ? [245, 245, 245] : WHITE } }))
           : row.map((cell, ci) => (spec.columns[ci] && spec.columns[ci].hang ? hang(forPdf(cell), spec.columns[ci].width) : forPdf(cell)))
       );
 
       doc.autoTable({
         startY: doc.lastAutoTable.finalY + 4,
-        head: [spec.columns.map((c) => forPdf(c.header).toUpperCase())],
+        ...(spec.noHead ? {} : { head: [spec.columns.map((c) => forPdf(c.header).toUpperCase())] }),
         body,
         theme: 'grid',
-        showHead: 'everyPage',
+        showHead: spec.noHead ? 'never' : 'everyPage',
         rowPageBreak: spec.fillPages ? 'auto' : 'avoid',
         margin: { left: MARGIN, right: MARGIN, bottom: spec.fillPages ? 12 : 14 },
         styles: { ...lineStyles, font: family, fontSize, cellPadding: cellPad, valign: 'top', overflow: 'linebreak' },
@@ -328,14 +334,20 @@ const lineStyles = { lineColor: BLACK, lineWidth: LINE_W, textColor: BLACK, fill
         width: { size: usable, type: WidthType.DXA },
         columnWidths: cw,
         rows: [
-          new TableRow({
+          ...(spec.noHead ? [] : [new TableRow({
             tableHeader: true, cantSplit: true,
             children: spec.columns.map((c, i) => cell(String(c.header).toUpperCase(), cw[i], { bold: true, size: size - 1 })),
-          }),
+          })]),
           ...spec.rows.map((row) => new TableRow({
             cantSplit: !tight,
             children: row.band !== undefined
               ? [cell(row.band, usable, { bold: true, size: size + 3, columnSpan: spec.columns.length, align: AlignmentType.CENTER })]
+              : row.heading !== undefined
+              ? [cell(row.heading, usable, { bold: true, size, columnSpan: spec.columns.length })]
+              : row.text !== undefined
+              ? [cell(row.text, usable, { size, columnSpan: spec.columns.length })]
+              : row.cells !== undefined
+              ? row.cells.map((c, i) => cell(c, cw[i], { bold: !!row.bold, size }))
               : row.map((c, i) => cell(c, cw[i], { size })),
           })),
         ],
