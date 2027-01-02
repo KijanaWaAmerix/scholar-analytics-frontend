@@ -74,49 +74,31 @@ const fillSubjects = () => {
 
 const currentSub = () => currentDesign()?.subStrands.find((s) => s.id === $('lpSub').value);
 
+/* Strand first, then only the sub-strands of that strand */
 const onDesignChange = () => {
+  const design = currentDesign();
+  const strand = $('lpStrand');
+  if (!design) { strand.disabled = true; $('lpSub').disabled = true; return; }
+  const seen = [];
+  design.subStrands.forEach((s) => { if (!seen.some((g) => g.id === s.strandId)) seen.push({ id: s.strandId, name: s.strand }); });
+  strand.innerHTML = seen.map((g) => `<option value="${esc(g.id)}">${esc(g.id)} ${esc(g.name)}</option>`).join('');
+  strand.disabled = !seen.length;
+  onStrandChange();
+};
+
+const onStrandChange = () => {
   const design = currentDesign();
   const sub = $('lpSub');
   if (!design) { sub.disabled = true; return; }
   sub.innerHTML = design.subStrands
+    .filter((s) => s.strandId === $('lpStrand').value)
     .map((s) => `<option value="${esc(s.id)}">${esc(s.id)} ${esc(s.name)}</option>`)
     .join('');
-  sub.disabled = false;
+  sub.disabled = !sub.options.length;
   onSubChange();
 };
 
-/* The topics of the chosen sub-strand. No lesson numbers: the teacher picks what is to be taught,
-   because a class seldom gets all the suggested lessons. */
-let topicGroups = [];
-const onSubChange = () => {
-  const s = currentSub();
-  const sel = $('lpLesson');
-  topicGroups = [];
-  if (!s) { sel.disabled = true; return; }
-  $('lpStrand').value = s.strand;
-  sel.innerHTML = '<option value="0">Loading the topics…</option>';
-  sel.disabled = true;
-  loadTopics(s);
-};
-
-let labelToken = 0;
-const loadTopics = async (s) => {
-  const token = ++labelToken;
-  const design = currentDesign();
-  const sel = $('lpLesson');
-  if (!design) return;
-  let groups = [];
-  try {
-    const res = await API.post('/schemes/topics', { designKey: design.key, subStrandId: s.id });
-    if (token !== labelToken) return;
-    if (res?.ok) groups = res.data.groups || [];
-  } catch { /* the whole sub-strand is offered below */ }
-  /* If the topics could not be loaded, the sub-strand itself is one topic */
-  if (!groups.length) groups = [{ no: 1, label: s.name, from: 1, to: Number(s.lessons) || 1, covers: [] }];
-  topicGroups = groups;
-  sel.innerHTML = groups.map((g, i) => `<option value="${i}">${esc(g.label)}</option>`).join('');
-  sel.disabled = false;
-};
+const onSubChange = () => {};   /* nothing else depends on the sub-strand: CBC plans are written per sub-strand */
 
 /* ── Text of the lesson plan ──────────────────────────────── */
 const TEXT = {
@@ -179,7 +161,7 @@ const sections = (cur) => {
   const X = TEXT[lang], E = EXTRA[lang];
   const c = lesson.content;
   const total = cur.designMinutes;
-  const topic = cur.topicLabel;
+  const topic = cur.topicLabel || cur.fields.sub;
 
   const parts = (c.development || []).filter((d) => d && (d.title || (d.steps || []).length));
   const steps = (d) => (d.steps || []).map((x) => `- ${String(x).replace(/^[•\-\s]+/, '')}`).join('\n');
@@ -241,7 +223,7 @@ const buildSpec = (cur) => {
       [[X.date, longDate(f.date)], [X.time, f.time]],
       [[X.strand, f.strand]],
       [[X.sub, f.sub]],
-      [[E.lessonTitle, cur.topicLabel]],
+      ...(cur.topicLabel ? [[[E.lessonTitle, cur.topicLabel]]] : []),
       [[E.dur, `${cur.designMinutes} ${X.minutes}`], [E.lessonNo, String(cur.lesson.lessonNo || 1)]],
     ],
     noHead: true,
@@ -286,8 +268,9 @@ const write = async () => {
   if (problem) return showError(problem);
 
   const design = currentDesign();
-  const group = topicGroups[Number($('lpLesson').value)] || topicGroups[0];
-  if (!group) return showError('Please wait for the topics to load, then choose one.');
+  /* CBC has no "topic": the plan follows the sub-strand. What the lesson is about can be typed; otherwise the first lessons of the sub-strand are planned. */
+  const total = Math.max(1, Number(currentSub()?.lessons) || 1);
+  const group = { from: 1, to: Math.min(total, 3), label: '', covers: [] };
   const btn = $('lpWrite');
   const label = btn.innerHTML;
   btn.disabled = true;
@@ -296,10 +279,9 @@ const write = async () => {
   try {
     /* A topic plan is planned from the notes found for the topic (the typed topic wins over the list) */
     const typed = $('lpTopic') ? $('lpTopic').value.trim() : '';
-    const listed = [group.label, ...(group.covers || []).filter((c) => c !== group.label)].join('. ');
-    const body = {
+        const body = {
       designKey: design.key, subStrandId: $('lpSub').value, from: group.from, to: group.to,
-      source: $('lpFrom').value, topic: typed || listed,
+      source: $('lpFrom').value, ...(typed ? { topic: typed } : {}),
     };
     let res = await API.post('/schemes/content', body);
     if (!res?.ok && (!res?.status || res.status >= 500)) res = await API.post('/schemes/content', body);
@@ -309,7 +291,7 @@ const write = async () => {
     current = {
       lang: res.data.lang, labels: res.data.labels, lesson: res.data.lessons[0],
       fields: f, designMinutes: design.lessonMinutes || 40,
-      topicLabel: typed ? (typed.length > 60 ? `${typed.slice(0, 57)}…` : typed) : group.label,
+      topicLabel: typed ? (typed.length > 60 ? `${typed.slice(0, 57)}…` : typed) : '',
     };
     render();
   } finally {
@@ -326,11 +308,11 @@ const render = () => {
     if (r.cells)                 return `<tr>${r.cells.map((c) => `<th style="text-align:left;vertical-align:top">${esc(c)}</th>`).join('')}</tr>`;
     return `<tr>${r.map((c, i) => `<${i === 0 ? 'th' : 'td'} style="text-align:left;vertical-align:top;white-space:pre-line">${esc(c)}</${i === 0 ? 'th' : 'td'}>`).join('')}</tr>`;
   }).join('');
-  $('lpDocName').textContent = `${current.fields.sub} – ${current.topicLabel}`;
+  $('lpDocName').textContent = current.topicLabel ? `${current.fields.sub} – ${current.topicLabel}` : current.fields.sub;
   const src = current.lesson.source;
   $('lpSource').textContent =
       src === 'notes'  ? 'This lesson was built from your saved notes and the curriculum design, without AI. Try again later for a fuller version.'
-    : src === 'design' ? 'This lesson was built from the curriculum design only. Try again later, or add notes for this topic.'
+    : src === 'design' ? 'This lesson was built from the curriculum design only. Try again later, or add notes for this sub-strand.'
     : '';
   $('lpResult').hidden = false;
   $('lpResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -346,7 +328,7 @@ const exportDoc = async (format, button) => {
 
   const f = current.fields;
   const spec = buildSpec(current);
-  const base = ['Lesson_Plan', DocExport.safeName(gradeLabel(f.grade)), DocExport.safeName(f.sub), DocExport.safeName(current.topicLabel).slice(0, 40)].join('_');
+  const base = ['Lesson_Plan', DocExport.safeName(gradeLabel(f.grade)), DocExport.safeName(f.sub), DocExport.safeName(current.topicLabel || '').slice(0, 40)].filter(Boolean).join('_');
 
   const original = button.innerHTML;
   button.disabled = true;
@@ -368,6 +350,7 @@ const exportDoc = async (format, button) => {
 /* ── Wire up ──────────────────────────────────────────────── */
 $('lpDesign').addEventListener('change', onDesignChange);
 $('lpPickGrade').addEventListener('change', () => { fillSubjects(); onDesignChange(); });
+$('lpStrand').addEventListener('change', onStrandChange);
 $('lpSub').addEventListener('change', onSubChange);
 $('lpWrite').addEventListener('click', write);
 document.querySelector('.sch-downloads').addEventListener('click', (e) => {
@@ -388,16 +371,33 @@ const runAudit = async () => {
   const problems = list.filter((d) => d.status !== 'good');
   out.innerHTML = `<p style="margin:0 0 8px"><strong>${list.length}</strong> designs checked. <strong style="color:${problems.length ? '#c2410c' : '#1f7a45'}">${problems.length ? `${problems.length} need attention` : 'All are complete'}</strong>.` +
     (res.data.storageProblem ? ` <span style="color:#b3261e">Storage problem: ${esc(res.data.storageProblem)}</span>` : '') + '</p>' +
-    '<div class="table-wrapper"><table class="students-table"><thead><tr><th>Grade</th><th>Learning area</th><th>Sub-strands</th><th>Lessons</th><th>Result</th><th>What is thin or missing</th></tr></thead><tbody>' +
+    '<div class="table-wrapper"><table class="students-table"><thead><tr><th>Grade</th><th>Learning area</th><th>Sub-strands</th><th>Lessons</th><th>Result</th><th>What is thin or missing</th><th>Notes</th></tr></thead><tbody>' +
     list.map((d) => {
       const st = STATUS_TXT[d.status] || STATUS_TXT.check;
       const gaps = d.sections.filter((x) => x.level !== 'ok').map((x) => `${esc(x.label)}: <span style="color:${LEVEL_TXT[x.level][1]}">${esc(LEVEL_TXT[x.level][0])}${x.missing ? ` (${x.missing} of ${d.subStrands})` : ''}</span>`);
       if (d.noLessons) gaps.push(`<span style="color:#b3261e">${d.noLessons} sub-strands have no lesson count</span>`);
       if (d.estimatedLessonCounts) gaps.push(`${d.estimatedLessonCounts} lesson counts were estimated`);
-      return `<tr><td>${esc(gradeLabel(d.grade))}</td><td>${esc(d.learningArea)}</td><td>${esc(d.subStrands)}</td><td>${esc(d.lessons)}</td><td><strong style="color:${st[1]}">${st[0]}</strong></td><td>${gaps.join('<br>') || '-'}</td></tr>`;
+      return `<tr><td>${esc(gradeLabel(d.grade))}</td><td>${esc(d.learningArea)}</td><td>${esc(d.subStrands)}</td><td>${esc(d.lessons)}</td><td><strong style="color:${st[1]}">${st[0]}</strong></td><td>${gaps.join('<br>') || '-'}</td><td data-notes-cell="${esc(d.key)}"><button type="button" class="btn btn-secondary btn-sm" data-notes="${esc(d.key)}">Check notes</button></td></tr>`;
     }).join('') + '</tbody></table></div>';
 };
 $('lpAuditBtn').addEventListener('click', runAudit);
+
+/* Notes of one design: missing, or not about their sub-strand (those are never used in a lesson plan) */
+const NOTES_TXT = { none: ['no notes', '#64748b'], unrelated: ['notes are not about this sub-strand', '#b3261e'], partly: ['some notes are not about it', '#9a6b00'], ok: ['ok', '#1f7a45'] };
+const checkNotes = async (key, cell, button) => {
+  button.disabled = true; button.textContent = 'Checking…';
+  const res = await API.get(`/schemes/notes-audit?designKey=${encodeURIComponent(key)}`);
+  if (!res?.ok) { button.disabled = false; button.textContent = 'Check notes'; cell.insertAdjacentHTML('beforeend', `<div style="color:#b3261e">${esc(res?.data?.message || 'Could not check. Try again.')}</div>`); return; }
+  const d = res.data, sm = d.summary;
+  const bad = d.subStrands.filter((r) => r.notes !== 'ok' || r.suspectLessons.length);
+  cell.innerHTML = `<div><strong>${sm.noNotes}</strong> of ${sm.subStrands} have no notes; <strong style="color:${sm.unrelated ? '#b3261e' : 'inherit'}">${sm.unrelated}</strong> have notes that are not about them; <strong>${sm.partly}</strong> partly; <strong style="color:${sm.suspectLessons ? '#b3261e' : 'inherit'}">${sm.suspectLessons}</strong> saved lessons look wrong.</div>` +
+    (bad.length ? `<details><summary>Show the sub-strands</summary>${bad.map((r) => `<div>${esc(r.id)} ${esc(r.name)}: <span style="color:${NOTES_TXT[r.notes][1]}">${esc(NOTES_TXT[r.notes][0])}</span>${r.suspectLessons.length ? ` · <span style="color:#b3261e">saved lesson ${esc(r.suspectLessons.join(', '))} looks wrong</span>` : ''}</div>`).join('')}</details>` : '') +
+    '<div class="sch-doc-note" style="margin-top:4px">Sub-strands without usable notes get a plan built from the curriculum design only.</div>';
+};
+$('lpAuditOut').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-notes]');
+  if (b) checkNotes(b.dataset.notes, b.closest('td'), b);
+});
 
 initFields();
 loadDesigns();
