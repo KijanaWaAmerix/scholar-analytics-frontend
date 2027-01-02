@@ -371,16 +371,33 @@ const runAudit = async () => {
   const problems = list.filter((d) => d.status !== 'good');
   out.innerHTML = `<p style="margin:0 0 8px"><strong>${list.length}</strong> designs checked. <strong style="color:${problems.length ? '#c2410c' : '#1f7a45'}">${problems.length ? `${problems.length} need attention` : 'All are complete'}</strong>.` +
     (res.data.storageProblem ? ` <span style="color:#b3261e">Storage problem: ${esc(res.data.storageProblem)}</span>` : '') + '</p>' +
-    '<div class="table-wrapper"><table class="students-table"><thead><tr><th>Grade</th><th>Learning area</th><th>Sub-strands</th><th>Lessons</th><th>Result</th><th>What is thin or missing</th></tr></thead><tbody>' +
+    '<div class="table-wrapper"><table class="students-table"><thead><tr><th>Grade</th><th>Learning area</th><th>Sub-strands</th><th>Lessons</th><th>Result</th><th>What is thin or missing</th><th>Notes</th></tr></thead><tbody>' +
     list.map((d) => {
       const st = STATUS_TXT[d.status] || STATUS_TXT.check;
       const gaps = d.sections.filter((x) => x.level !== 'ok').map((x) => `${esc(x.label)}: <span style="color:${LEVEL_TXT[x.level][1]}">${esc(LEVEL_TXT[x.level][0])}${x.missing ? ` (${x.missing} of ${d.subStrands})` : ''}</span>`);
       if (d.noLessons) gaps.push(`<span style="color:#b3261e">${d.noLessons} sub-strands have no lesson count</span>`);
       if (d.estimatedLessonCounts) gaps.push(`${d.estimatedLessonCounts} lesson counts were estimated`);
-      return `<tr><td>${esc(gradeLabel(d.grade))}</td><td>${esc(d.learningArea)}</td><td>${esc(d.subStrands)}</td><td>${esc(d.lessons)}</td><td><strong style="color:${st[1]}">${st[0]}</strong></td><td>${gaps.join('<br>') || '-'}</td></tr>`;
+      return `<tr><td>${esc(gradeLabel(d.grade))}</td><td>${esc(d.learningArea)}</td><td>${esc(d.subStrands)}</td><td>${esc(d.lessons)}</td><td><strong style="color:${st[1]}">${st[0]}</strong></td><td>${gaps.join('<br>') || '-'}</td><td data-notes-cell="${esc(d.key)}"><button type="button" class="btn btn-secondary btn-sm" data-notes="${esc(d.key)}">Check notes</button></td></tr>`;
     }).join('') + '</tbody></table></div>';
 };
 $('lpAuditBtn').addEventListener('click', runAudit);
+
+/* Notes of one design: missing, or not about their sub-strand (those are never used in a lesson plan) */
+const NOTES_TXT = { none: ['no notes', '#64748b'], unrelated: ['notes are not about this sub-strand', '#b3261e'], partly: ['some notes are not about it', '#9a6b00'], ok: ['ok', '#1f7a45'] };
+const checkNotes = async (key, cell, button) => {
+  button.disabled = true; button.textContent = 'Checking…';
+  const res = await API.get(`/schemes/notes-audit?designKey=${encodeURIComponent(key)}`);
+  if (!res?.ok) { button.disabled = false; button.textContent = 'Check notes'; cell.insertAdjacentHTML('beforeend', `<div style="color:#b3261e">${esc(res?.data?.message || 'Could not check. Try again.')}</div>`); return; }
+  const d = res.data, sm = d.summary;
+  const bad = d.subStrands.filter((r) => r.notes !== 'ok' || r.suspectLessons.length);
+  cell.innerHTML = `<div><strong>${sm.noNotes}</strong> of ${sm.subStrands} have no notes; <strong style="color:${sm.unrelated ? '#b3261e' : 'inherit'}">${sm.unrelated}</strong> have notes that are not about them; <strong>${sm.partly}</strong> partly; <strong style="color:${sm.suspectLessons ? '#b3261e' : 'inherit'}">${sm.suspectLessons}</strong> saved lessons look wrong.</div>` +
+    (bad.length ? `<details><summary>Show the sub-strands</summary>${bad.map((r) => `<div>${esc(r.id)} ${esc(r.name)}: <span style="color:${NOTES_TXT[r.notes][1]}">${esc(NOTES_TXT[r.notes][0])}</span>${r.suspectLessons.length ? ` · <span style="color:#b3261e">saved lesson ${esc(r.suspectLessons.join(', '))} looks wrong</span>` : ''}</div>`).join('')}</details>` : '') +
+    '<div class="sch-doc-note" style="margin-top:4px">Sub-strands without usable notes get a plan built from the curriculum design only.</div>';
+};
+$('lpAuditOut').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-notes]');
+  if (b) checkNotes(b.dataset.notes, b.closest('td'), b);
+});
 
 initFields();
 loadDesigns();
