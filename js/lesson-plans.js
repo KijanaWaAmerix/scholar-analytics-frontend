@@ -209,9 +209,20 @@ const sections = (cur) => {
     devRows.push([E.dev2, E.guide(rest.map((d) => d.title).filter(Boolean).join('; ') || topic), rest.map(steps).filter(Boolean).join('\n'), `${devMinutes - t1} ${E.min}`]);
   }
 
-  /* one lesson, one key inquiry question; which one follows the lesson number */
+  /* Key inquiry questions that are about THIS lesson (up to three). The design's questions cover the whole
+     sub-strand, so each one is kept only if it shares a word with the lesson or its outcomes. */
+  const stems = (text) => new Set((String(text || '').toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) || []).map((w) => w.slice(0, 5)));
   const kiqs = (c.kiqs || []).filter(Boolean);
-  const oneKiq = kiqs.length ? [kiqs[((cur.lesson.lessonNo || 1) - 1) % kiqs.length]] : [];
+  /* words every question of the sub-strand shares ("hard", "water") say nothing about which lesson it is for */
+  const common = new Set(stems(cur.fields.sub));
+  const seen = new Map();
+  kiqs.forEach((q) => stems(q).forEach((w) => seen.set(w, (seen.get(w) || 0) + 1)));
+  seen.forEach((n, w) => { if (kiqs.length >= 3 && n >= 2) common.add(w); });
+  const lessonWords = new Set([...stems([topic, ...(c.outcomes || [])].join(' '))].filter((w) => !common.has(w)));
+  const fit = (q) => [...stems(q)].filter((w) => lessonWords.has(w)).length;
+  let shownKiqs = kiqs.map((q) => ({ q, n: fit(q) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3).map((x) => x.q);
+  /* none of them fits this lesson: ask one plain question about it rather than show one about something else */
+  if (!shownKiqs.length && topic) shownKiqs = [lang === 'sw' ? `Tunajifunza nini kuhusu ${topic}?` : `What do we need to know about ${topic.charAt(0).toLowerCase()}${topic.slice(1)}?`];
   const resources = [...(book ? [book] : []), ...(typedResources(cur) || c.resources || [])];
   let n = 0;
   const H = (label) => ({ heading: `${++n}. ${label}` });
@@ -220,7 +231,7 @@ const sections = (cur) => {
     H(L.outcomes),
     { text: `${L.outcomesLead}\n${numbered(c.outcomes)}` },
     H(L.kiq),
-    { text: dashed(oneKiq) },
+    { text: dashed(shownKiqs) },
     H(X.competencies),
     { text: dashed(c.competencies) },
     H(X.pcis),
