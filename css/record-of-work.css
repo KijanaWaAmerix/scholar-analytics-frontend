@@ -29,3 +29,23 @@
   .rw-table th:nth-child(2), .rw-table td:nth-child(2) { min-width: 150px; }
   .sch-field[style*="span 2"] { grid-column: auto !important; }
 }
+
+/* Weekly records */
+.rw-bar { padding: 0 18px 16px; flex-wrap: wrap; }
+.rw-books { padding: 0 18px 18px; display: grid; gap: 10px; }
+.rw-book {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border: 1px solid #e3eaf3; border-radius: 10px; background: #fff;
+}
+.rw-book strong { display: block; }
+.rw-book span { font-size: var(--text-sm); opacity: .75; }
+.rw-empty { text-align: center; opacity: .7; padding: 18px; }
+.rw-days { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 18px 6px; }
+.rw-day {
+  flex: 1 1 88px; min-width: 88px; padding: 8px 6px; border: 1px solid #d5dde8; border-radius: 10px;
+  background: #fff; font: inherit; font-size: var(--text-sm); cursor: pointer; text-align: center; color: inherit;
+}
+.rw-day small { display: block; opacity: .7; }
+.rw-day.is-active { background: var(--primary, #1e3a8a); border-color: var(--primary, #1e3a8a); color: #fff; }
+.rw-day.is-active small { opacity: .9; }
+.rw-dayhead td { background: #f8fafc; font-weight: 600; }

@@ -110,13 +110,13 @@
       <div class="page-header">
         <div class="page-header-left">
           <h2 class="page-header-title">Record of Work</h2>
-          <p class="page-header-sub">After each lesson, pick the strand and sub-strand, write what you covered, and add it. When you are done, download the record as a PDF or Word file.</p>
+          <p class="page-header-sub">Keep one weekly record for each class you teach. Fill it in after each lesson, Monday to Friday, then download it as a PDF or Word file.</p>
         </div>
       </div>
 
       <p class="sch-error" id="rwError" role="alert"></p>
 
-      <!-- 1. Details -->
+      <!-- Your details (remembered on this phone) -->
       <div class="analytics-card sch-setup">
         <div class="analytics-card-header">
           <h3 class="analytics-card-title"><i class="fas fa-id-card"></i> Your details</h3>
@@ -125,65 +125,100 @@
           <div class="sch-field"><label for="rwSchool">School</label><input type="text" id="rwSchool" maxlength="120" autocomplete="organization"/></div>
           <div class="sch-field"><label for="rwTeacher">Name of the teacher</label><input type="text" id="rwTeacher" maxlength="120" autocomplete="name"/></div>
           <div class="sch-field"><label for="rwTsc">TSC No.</label><input type="text" id="rwTsc" maxlength="30" inputmode="numeric" autocomplete="off"/></div>
-          <div class="sch-field"><label for="rwYear">Year</label><input type="number" id="rwYear" min="2020" max="2100"/></div>
-          <div class="sch-field"><label for="rwGrade">Grade</label><select id="rwGrade"></select></div>
-          <div class="sch-field"><label for="rwArea">Learning area</label><select id="rwArea"></select></div>
-          <div class="sch-field"><label for="rwStream">Class or stream (optional)</label><input type="text" id="rwStream" maxlength="30" placeholder="e.g. East"/></div>
-          <div class="sch-field">
-            <label for="rwTerm">Term</label>
-            <select id="rwTerm"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select>
-          </div>
         </div>
       </div>
 
-      <!-- 2. Add an entry -->
-      <div class="analytics-card sch-setup">
-        <div class="analytics-card-header">
-          <h3 class="analytics-card-title"><i class="fas fa-pen-to-square"></i> <span id="rwFormTitle">What did you teach?</span></h3>
-        </div>
-        <div class="sch-form">
-          <div class="sch-field"><label for="rwDate">Date</label><input type="date" id="rwDate"/></div>
-          <div class="sch-field"><label for="rwStrand">Strand</label><select id="rwStrand" disabled></select></div>
-          <div class="sch-field"><label for="rwSub">Sub-strand</label><select id="rwSub" disabled></select></div>
-          <div class="sch-field"><label for="rwTopic">Topic (optional)</label><select id="rwTopic" disabled><option value="">Choose a sub-strand first</option></select></div>
-        </div>
-        <div class="sch-form">
-          <div class="sch-field" style="grid-column: span 2;">
-            <label for="rwWork">Work covered</label>
-            <textarea id="rwWork" rows="3" maxlength="600" placeholder="Write what you actually covered in this lesson"></textarea>
+      <!-- LIST VIEW: all weekly records + start a new one -->
+      <section id="rwListView">
+        <div class="analytics-card sch-setup">
+          <div class="analytics-card-header">
+            <h3 class="analytics-card-title"><i class="fas fa-circle-plus"></i> Start a weekly record</h3>
           </div>
-          <div class="sch-field" style="grid-column: span 2;">
-            <label for="rwRemarks">Remarks (optional)</label>
-            <textarea id="rwRemarks" rows="3" maxlength="300" placeholder="e.g. Needs revision, lesson lost to assembly"></textarea>
+          <div class="sch-form">
+            <div class="sch-field"><label for="rwGrade">Grade</label><select id="rwGrade"></select></div>
+            <div class="sch-field"><label for="rwArea">Learning area</label><select id="rwArea"></select></div>
+            <div class="sch-field"><label for="rwStream">Class or stream (optional)</label><input type="text" id="rwStream" maxlength="30" placeholder="e.g. East"/></div>
+            <div class="sch-field">
+              <label for="rwTerm">Term</label>
+              <select id="rwTerm"><option value="1">Term 1</option><option value="2">Term 2</option><option value="3">Term 3</option></select>
+            </div>
+            <div class="sch-field"><label for="rwWeekDate">A date in the week</label><input type="date" id="rwWeekDate"/></div>
+            <div class="sch-field"><label for="rwWeekNo">Week number (optional)</label><input type="number" id="rwWeekNo" min="1" max="20" placeholder="e.g. 3"/></div>
+          </div>
+          <div class="sch-actions">
+            <button type="button" class="btn btn-primary" id="rwStart"><i class="fas fa-plus"></i> Start record</button>
           </div>
         </div>
-        <div class="sch-actions">
-          <button type="button" class="btn btn-primary" id="rwAdd"><i class="fas fa-plus"></i> <span id="rwAddText">Add to record</span></button>
-          <button type="button" class="btn btn-secondary" id="rwCancel" style="display:none;">Cancel editing</button>
-        </div>
-      </div>
 
-      <!-- 3. The record -->
-      <div class="analytics-card sch-downloads">
-        <div class="analytics-card-header">
-          <h3 class="analytics-card-title"><i class="fas fa-book"></i> Your record <span id="rwCount" style="font-weight:400;opacity:.7;"></span></h3>
+        <div class="analytics-card sch-downloads">
+          <div class="analytics-card-header">
+            <h3 class="analytics-card-title"><i class="fas fa-book"></i> My weekly records</h3>
+          </div>
+          <p class="sch-doc-note"><i class="fas fa-circle-info"></i> Your records are kept on this phone or browser only, not on our server. They are lost if you clear the browser data or use another device, so download a record when the week ends.</p>
+          <div id="rwBooks" class="rw-books"></div>
         </div>
-        <p class="sch-doc-note" id="rwNote"><i class="fas fa-circle-info"></i> This record is not saved on the server. Download it before you close or refresh this page.</p>
-        <div class="sch-doc-row">
-          <div class="sch-doc-name"><strong>Record of work covered</strong><span>Entries are sorted by date, with signature and comment lines for the HoD and Principal</span></div>
-          <div class="sch-doc-btns">
-            <button type="button" class="btn btn-secondary" data-fmt="pdf"><i class="fas fa-file-pdf"></i> PDF</button>
-            <button type="button" class="btn btn-secondary" data-fmt="docx"><i class="fas fa-file-word"></i> Word</button>
-            <button type="button" class="btn btn-secondary" data-fmt="print"><i class="fas fa-print"></i> Print</button>
+      </section>
+
+      <!-- EDITOR VIEW: one weekly record -->
+      <section id="rwEditView" style="display:none;">
+        <div class="analytics-card sch-downloads">
+          <div class="analytics-card-header">
+            <h3 class="analytics-card-title"><i class="fas fa-book-open"></i> <span id="rwBookTitle"></span></h3>
+          </div>
+          <p class="sch-doc-note" id="rwBookWeek"></p>
+          <div class="sch-doc-btns rw-bar">
+            <button type="button" class="btn btn-secondary" id="rwBack"><i class="fas fa-arrow-left"></i> All records</button>
+            <button type="button" class="btn btn-secondary" id="rwNext"><i class="fas fa-forward"></i> Next week</button>
+            <button type="button" class="btn btn-secondary" id="rwDelBook"><i class="fas fa-trash"></i> Delete</button>
           </div>
         </div>
-        <div class="rw-table-wrap">
-          <table class="rw-table">
-            <thead><tr><th>Date</th><th>Strand / Sub-strand</th><th>Work covered</th><th>Remarks</th><th></th></tr></thead>
-            <tbody id="rwBody"></tbody>
-          </table>
+
+        <div class="analytics-card sch-setup">
+          <div class="analytics-card-header">
+            <h3 class="analytics-card-title"><i class="fas fa-pen-to-square"></i> <span id="rwFormTitle">What did you teach?</span></h3>
+          </div>
+          <div class="rw-days" id="rwDays" role="tablist" aria-label="Day of the week"></div>
+          <div class="sch-form">
+            <div class="sch-field"><label for="rwStrand">Strand</label><select id="rwStrand" disabled></select></div>
+            <div class="sch-field"><label for="rwSub">Sub-strand</label><select id="rwSub" disabled></select></div>
+            <div class="sch-field"><label for="rwTopic">Topic (optional)</label><select id="rwTopic" disabled><option value="">Choose a sub-strand first</option></select></div>
+          </div>
+          <div class="sch-form">
+            <div class="sch-field" style="grid-column: span 2;">
+              <label for="rwWork">Work covered</label>
+              <textarea id="rwWork" rows="3" maxlength="600" placeholder="Write what you actually covered in this lesson"></textarea>
+            </div>
+            <div class="sch-field" style="grid-column: span 2;">
+              <label for="rwReflection">Reflection</label>
+              <textarea id="rwReflection" rows="3" maxlength="400" placeholder="How did the lesson go? What will you do differently?"></textarea>
+            </div>
+          </div>
+          <div class="sch-actions">
+            <button type="button" class="btn btn-primary" id="rwAdd"><i class="fas fa-plus"></i> <span id="rwAddText">Add lesson</span></button>
+            <button type="button" class="btn btn-secondary" id="rwCancel" style="display:none;">Cancel editing</button>
+          </div>
         </div>
-      </div>
+
+        <div class="analytics-card sch-downloads">
+          <div class="analytics-card-header">
+            <h3 class="analytics-card-title"><i class="fas fa-list-check"></i> This week <span id="rwCount" style="font-weight:400;opacity:.7;"></span></h3>
+          </div>
+          <div class="sch-doc-row">
+            <div class="sch-doc-name"><strong>Download this week</strong><span>You can download before the week ends and again later, as you add more lessons</span></div>
+            <div class="sch-doc-btns">
+              <button type="button" class="btn btn-secondary" data-fmt="pdf"><i class="fas fa-file-pdf"></i> PDF</button>
+              <button type="button" class="btn btn-secondary" data-fmt="docx"><i class="fas fa-file-word"></i> Word</button>
+              <button type="button" class="btn btn-secondary" data-fmt="print"><i class="fas fa-print"></i> Print</button>
+            </div>
+          </div>
+          <div class="rw-table-wrap">
+            <table class="rw-table">
+              <thead><tr><th>Date</th><th>Strand / Sub-strand</th><th>Work covered</th><th>Reflection</th><th></th></tr></thead>
+              <tbody id="rwBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
     </main>
   </div>

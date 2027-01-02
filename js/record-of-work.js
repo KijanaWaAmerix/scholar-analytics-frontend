@@ -1,10 +1,12 @@
 /* ═══════════════════════════════════════════════════════════
-   SCHOLAR ANALYTICS — Record of Work (teacher's logbook)
+   SCHOLAR ANALYTICS — Record of Work (teacher's weekly logbook)
    File: js/record-of-work.js
 
-   The teacher adds an entry after each lesson: date, strand, sub-strand,
-   the work actually covered, remarks. Entries live only on this page:
-   nothing is saved on the server. The record is downloaded as PDF or Word.
+   One weekly record per class (grade + learning area + stream + week).
+   The teacher adds lessons Monday to Friday: strand, sub-strand, the
+   work actually covered and a reflection. Records are kept in this
+   browser only (localStorage), never on the server, and can be
+   downloaded as PDF or Word at any time.
 ═══════════════════════════════════════════════════════════ */
 
 const $ = (id) => document.getElementById(id);
@@ -14,55 +16,66 @@ const esc = (value) =>
 const gradeRank = (g) => (Number(g) === 0 ? -2 : Number(g) === -1 ? -1 : Number(g));
 const gradeName = (g) => (Number(g) === 0 ? 'PP1' : Number(g) === -1 ? 'PP2' : `Grade ${g}`);
 
-const TITLE_KEY = 'sa_record_title_v1';      /* only the teacher's own details, kept on this device */
+const TITLE_KEY = 'sa_record_title_v1';                 /* teacher's own details */
+let userId = 'anon';
+try { userId = JSON.parse(localStorage.getItem('sa_user') || 'null')?._id || 'anon'; } catch { /* skip */ }
+const BOOKS_KEY = `sa_record_books_v2_${userId}`;       /* weekly records, this device only */
+
 let designs = [];
-let entries = [];                            /* { id, date, strandId, strand, subId, subStrand, work, remarks } */
+let books = [];            /* { id, designKey, grade, area, stream, term, weekNo, weekStart, entries[] } */
+let activeId = null;
+let selectedDay = '';
 let editingId = null;
-let nextId = 1;
 let topicGroups = [];
 
 const showError = (message) => { $('rwError').textContent = message || ''; };
-const currentDesign = () => designs.find((d) => d.key === $('rwArea').value);
+const activeBook = () => books.find((b) => b.id === activeId) || null;
+const designOf = (key) => designs.find((d) => d.key === key);
+const currentDesign = () => designOf(activeBook()?.designKey);
+const uid = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
-/* ── Dates ───────────────────────────────────────────────── */
+/* ── Dates (all arithmetic in UTC so the day never shifts) ── */
 const todayIso = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
-const dateLabel = (iso) =>
-  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+const addDays = (iso, n) => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+const mondayOf = (iso) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
+const fmt = (iso, opts) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { ...opts, timeZone: 'UTC' });
+const dateLabel = (iso) => fmt(iso, { weekday: 'short', day: 'numeric', month: 'short' });
+const weekDays = (weekStart) => [0, 1, 2, 3, 4].map((n) => addDays(weekStart, n));
+const weekRange = (weekStart) => `${dateLabel(weekStart)} – ${dateLabel(addDays(weekStart, 4))} ${weekStart.slice(0, 4)}`;
 
-/* ── Teacher's own details (kept on this device only) ─────── */
+/* ── Storage (this device only) ──────────────────────────── */
+const loadBooks = () => {
+  try { const v = JSON.parse(localStorage.getItem(BOOKS_KEY)); return Array.isArray(v) ? v : []; } catch { return []; }
+};
+const saveBooks = () => {
+  try { localStorage.setItem(BOOKS_KEY, JSON.stringify(books)); return true; }
+  catch { showError('This browser could not keep your record (private window or storage full). Download it now so nothing is lost.'); return false; }
+};
+
+/* ── Teacher's own details ───────────────────────────────── */
 const loadTitle = () => { try { return JSON.parse(localStorage.getItem(TITLE_KEY)) || {}; } catch { return {}; } };
 const saveTitle = () => {
   try {
     localStorage.setItem(TITLE_KEY, JSON.stringify({
-      school: $('rwSchool').value.trim(), teacher: $('rwTeacher').value.trim(),
-      tsc: $('rwTsc').value.trim(), year: $('rwYear').value.trim(),
+      school: $('rwSchool').value.trim(), teacher: $('rwTeacher').value.trim(), tsc: $('rwTsc').value.trim(),
     }));
   } catch { /* private window: skip */ }
 };
-
-const readTitle = () => {
-  const design = currentDesign();
-  const stream = $('rwStream').value.trim();
-  const grade = design ? gradeName(design.grade) : '';
-  return {
-    school : $('rwSchool').value.trim(),
-    teacher: $('rwTeacher').value.trim(),
-    tsc    : $('rwTsc').value.trim(),
-    year   : $('rwYear').value.trim(),
-    area   : design?.learningArea || '',
-    grade  : stream ? `${grade} ${stream}` : grade,
-    term   : $('rwTerm').value,
-  };
-};
-
+const readTitle = () => ({
+  school : $('rwSchool').value.trim(),
+  teacher: $('rwTeacher').value.trim(),
+  tsc    : $('rwTsc').value.trim(),
+});
 const titleProblem = (t) => {
   if (!t.school)  return 'Please enter the school name.';
   if (!t.teacher) return 'Please enter the name of the teacher.';
-  if (!t.area)    return 'Please choose the learning area.';
-  if (!/^\d{4}$/.test(t.year)) return 'Please enter the year, for example 2027.';
   return '';
 };
 
@@ -81,6 +94,8 @@ const loadDesigns = async () => {
   const grades = [...new Set(designs.map((d) => String(d.grade)))].sort((a, b) => gradeRank(a) - gradeRank(b));
   $('rwGrade').innerHTML = grades.map((g) => `<option value="${esc(g)}">${esc(gradeName(g))}</option>`).join('');
   fillAreas();
+  renderBooks();
+  if (activeBook()) fillStrands();
 };
 
 const fillAreas = () => {
@@ -89,7 +104,6 @@ const fillAreas = () => {
     .filter((d) => String(d.grade) === grade)
     .map((d) => `<option value="${esc(d.key)}">${esc(d.learningArea)}</option>`)
     .join('');
-  fillStrands();
 };
 
 const fillStrands = () => {
@@ -127,131 +141,215 @@ const fillTopics = async () => {
   box.disabled = false;
 };
 
-/* ── Entries ─────────────────────────────────────────────── */
-const sortedEntries = () => [...entries].sort((a, b) => a.date.localeCompare(b.date) || a.id - b.id);
+/* ── List of weekly records ──────────────────────────────── */
+const bookTitle = (b) => `${gradeName(b.grade)}${b.stream ? ` ${b.stream}` : ''} ${b.area}`;
+
+const renderBooks = () => {
+  const list = [...books].sort((a, b) => b.weekStart.localeCompare(a.weekStart) || bookTitle(a).localeCompare(bookTitle(b)));
+  $('rwBooks').innerHTML = list.length
+    ? list.map((b) => `
+      <div class="rw-book">
+        <div><strong>${esc(bookTitle(b))}</strong>
+          <span>${b.weekNo ? `Week ${esc(b.weekNo)} · ` : ''}${esc(weekRange(b.weekStart))} · Term ${esc(b.term)} · ${b.entries.length} ${b.entries.length === 1 ? 'lesson' : 'lessons'}</span></div>
+        <button type="button" class="btn btn-primary btn-sm" data-open="${esc(b.id)}"><i class="fas fa-folder-open"></i> Open</button>
+      </div>`).join('')
+    : '<div class="rw-empty">No weekly records yet. Start one above.</div>';
+};
+
+const showList = () => {
+  activeId = null;
+  resetForm();
+  showError('');
+  $('rwEditView').style.display = 'none';
+  $('rwListView').style.display = '';
+  renderBooks();
+  window.scrollTo({ top: 0 });
+};
+
+const startBook = (data) => {
+  const weekStart = mondayOf(data.weekDate);
+  const existing = books.find((b) => b.designKey === data.designKey && b.stream.toLowerCase() === data.stream.toLowerCase() && b.weekStart === weekStart);
+  if (existing) return openBook(existing.id);
+  const book = {
+    id: uid(), designKey: data.designKey, grade: data.grade, area: data.area, stream: data.stream,
+    term: data.term, weekNo: data.weekNo, weekStart, entries: [],
+  };
+  books.push(book);
+  if (!saveBooks()) { /* error shown; keep working in memory */ }
+  openBook(book.id);
+};
+
+const openBook = (id) => {
+  activeId = id;
+  const book = activeBook();
+  if (!book) return showList();
+  showError('');
+  $('rwListView').style.display = 'none';
+  $('rwEditView').style.display = '';
+  $('rwBookTitle').textContent = bookTitle(book);
+  $('rwBookWeek').innerHTML = `<i class="fas fa-calendar-week"></i> ${book.weekNo ? `Week ${esc(book.weekNo)} · ` : ''}${esc(weekRange(book.weekStart))} · Term ${esc(book.term)}`;
+  const today = todayIso();
+  selectedDay = weekDays(book.weekStart).includes(today) ? today : book.weekStart;
+  resetForm();
+  renderDays();
+  renderEntries();
+  fillStrands();
+  const last = book.entries[book.entries.length - 1];
+  if (last) {                                   /* carry on from the last sub-strand taught */
+    $('rwStrand').value = last.strandId;
+    fillSubs();
+    $('rwSub').value = last.subId;
+  }
+  window.scrollTo({ top: 0 });
+};
+
+/* ── Days and entries ────────────────────────────────────── */
+const renderDays = () => {
+  const book = activeBook();
+  if (!book) return;
+  $('rwDays').innerHTML = weekDays(book.weekStart).map((d) => {
+    const n = book.entries.filter((e) => e.date === d).length;
+    return `<button type="button" class="rw-day${d === selectedDay ? ' is-active' : ''}" data-day="${d}" role="tab" aria-selected="${d === selectedDay}">
+      ${esc(fmt(d, { weekday: 'short' }))}<small>${esc(fmt(d, { day: 'numeric', month: 'short' }))}${n ? ` · ${n}` : ''}</small></button>`;
+  }).join('');
+};
+
+const sortedEntries = (book) => [...book.entries].sort((a, b) => a.date.localeCompare(b.date) || a.at - b.at);
 
 const renderEntries = () => {
-  const list = sortedEntries();
-  $('rwCount').textContent = list.length ? `(${list.length} ${list.length === 1 ? 'entry' : 'entries'})` : '';
+  const book = activeBook();
+  if (!book) return;
+  const list = sortedEntries(book);
+  $('rwCount').textContent = list.length ? `(${list.length} ${list.length === 1 ? 'lesson' : 'lessons'})` : '';
   $('rwBody').innerHTML = list.length
     ? list.map((e) => `
       <tr>
         <td style="white-space:nowrap;">${esc(dateLabel(e.date))}</td>
         <td>${esc(e.strand)}<br><small>${esc(e.subStrand)}</small></td>
         <td>${esc(e.work)}</td>
-        <td>${esc(e.remarks)}</td>
+        <td>${esc(e.reflection)}</td>
         <td class="rw-actions">
-          <button type="button" class="btn btn-secondary btn-sm" data-edit="${e.id}" aria-label="Edit entry"><i class="fas fa-pen"></i></button>
-          <button type="button" class="btn btn-secondary btn-sm" data-del="${e.id}" aria-label="Delete entry"><i class="fas fa-trash"></i></button>
+          <button type="button" class="btn btn-secondary btn-sm" data-edit="${esc(e.id)}" aria-label="Edit lesson"><i class="fas fa-pen"></i></button>
+          <button type="button" class="btn btn-secondary btn-sm" data-del="${esc(e.id)}" aria-label="Delete lesson"><i class="fas fa-trash"></i></button>
         </td>
       </tr>`).join('')
-    : '<tr><td colspan="5" style="text-align:center;opacity:.7;padding:22px;">No entries yet. Add what you taught above.</td></tr>';
+    : '<tr><td colspan="5" class="rw-empty">No lessons yet this week. Choose a day above and add what you taught.</td></tr>';
 };
 
 const resetForm = () => {
   editingId = null;
   $('rwWork').value = '';
-  $('rwRemarks').value = '';
+  $('rwWork').dataset.fromTopic = '0';
+  $('rwReflection').value = '';
   $('rwTopic').value = '';
   $('rwFormTitle').textContent = 'What did you teach?';
-  $('rwAddText').textContent = 'Add to record';
+  $('rwAddText').textContent = 'Add lesson';
   $('rwCancel').style.display = 'none';
 };
 
 const addEntry = () => {
   showError('');
+  const book = activeBook();
   const design = currentDesign();
   const work = $('rwWork').value.trim();
-  const date = $('rwDate').value;
-  if (!design) return showError('Please choose the grade and the learning area.');
-  if (!date) return showError('Please choose the date.');
+  if (!book || !design) return showError('The curriculum designs are not loaded yet. Please wait a moment and try again.');
   if (!$('rwSub').value) return showError('Please choose the strand and the sub-strand.');
   if (!work) { $('rwWork').focus(); return showError('Please write the work covered.'); }
 
   const strandId = $('rwStrand').value;
   const sub = design.subStrands.find((s) => s.id === $('rwSub').value);
   const data = {
-    date, strandId,
+    date: selectedDay, strandId,
     strand: `${strandId} ${sub?.strand || ''}`.trim(),
     subId: sub?.id || '',
     subStrand: `${sub?.id || ''} ${sub?.name || ''}`.trim(),
     work,
-    remarks: $('rwRemarks').value.trim(),
+    reflection: $('rwReflection').value.trim(),
   };
 
   if (editingId) {
-    const target = entries.find((e) => e.id === editingId);
+    const target = book.entries.find((e) => e.id === editingId);
     if (target) Object.assign(target, data);
   } else {
-    entries.push({ id: nextId++, ...data });
+    book.entries.push({ id: uid(), at: Date.now(), ...data });
   }
+  saveBooks();
   resetForm();
+  renderDays();
   renderEntries();
   $('rwWork').focus();
 };
 
 const startEdit = (id) => {
-  const e = entries.find((x) => x.id === id);
+  const book = activeBook();
+  const e = book?.entries.find((x) => x.id === id);
   if (!e) return;
   editingId = id;
-  $('rwDate').value = e.date;
+  selectedDay = e.date;
+  renderDays();
   $('rwStrand').value = e.strandId;
   fillSubs();
   $('rwSub').value = e.subId;
   $('rwWork').value = e.work;
-  $('rwRemarks').value = e.remarks;
-  $('rwFormTitle').textContent = 'Edit this entry';
+  $('rwReflection').value = e.reflection;
+  $('rwFormTitle').textContent = `Edit this lesson (${dateLabel(e.date)})`;
   $('rwAddText').textContent = 'Save changes';
   $('rwCancel').style.display = 'inline-flex';
   $('rwWork').scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 
 /* ── The document ────────────────────────────────────────── */
-const buildSpec = (t, list) => ({
-  orientation: 'portrait',
-  title      : 'RECORD OF WORK COVERED',
-  subtitle   : `${t.grade} ${t.area} – TERM ${t.term} – ${t.year}`.toUpperCase(),
-  meta: [
-    [['SCHOOL', t.school]],
-    [['TEACHER', t.teacher],     ['TSC NO.', t.tsc]],
-    [['LEARNING AREA', t.area],  ['GRADE', t.grade]],
-    [['TERM', `Term ${t.term}`], ['YEAR', t.year]],
-  ],
-  columns: [
-    { header: 'Date',                 width: 12 },
-    { header: 'Strand / Sub-strand',  width: 24 },
-    { header: 'Work covered',         width: 33 },
-    { header: 'Remarks',              width: 16 },
-    { header: 'Signature',            width: 15 },
-  ],
-  rows: list.map((e) => [dateLabel(e.date), `${e.strand}\n${e.subStrand}`, e.work, e.remarks, '']),
-  extra: {
+const buildSpec = (t, book) => {
+  const grade = `${gradeName(book.grade)}${book.stream ? ` ${book.stream}` : ''}`;
+  const year = book.weekStart.slice(0, 4);
+  return {
+    orientation: 'portrait',
+    title      : 'RECORD OF WORK COVERED',
+    subtitle   : `${grade} ${book.area} – ${book.weekNo ? `WEEK ${book.weekNo} – ` : ''}TERM ${book.term} – ${year}`.toUpperCase(),
+    meta: [
+      [['SCHOOL', t.school]],
+      [['TEACHER', t.teacher],           ['TSC NO.', t.tsc]],
+      [['LEARNING AREA', book.area],     ['GRADE', grade]],
+      [['TERM', `Term ${book.term}`],    ['WEEK', `${book.weekNo ? `Week ${book.weekNo}: ` : ''}${weekRange(book.weekStart)}`]],
+    ],
     columns: [
-      { header: '',          width: 30 },
-      { header: 'Comments',  width: 48 },
-      { header: 'Signature', width: 22 },
+      { header: 'Date',                 width: 12 },
+      { header: 'Strand / Sub-strand',  width: 21 },
+      { header: 'Work covered',         width: 26 },
+      { header: 'Reflection',           width: 26 },
+      { header: 'Signature',            width: 15 },
     ],
-    rows: [
-      ['SUBJECT HEAD', '', ''],
-      ['HEAD OF DEPARTMENT', '', ''],
-      ["PRINCIPAL'S COMMENT", '', ''],
-    ],
-  },
-});
+    rows: sortedEntries(book).map((e) => [dateLabel(e.date), `${e.strand}\n${e.subStrand}`, e.work, e.reflection, '']),
+    extra: {
+      columns: [
+        { header: '',          width: 30 },
+        { header: 'Comments',  width: 48 },
+        { header: 'Signature', width: 22 },
+      ],
+      rows: [
+        ['SUBJECT HEAD', '', ''],
+        ['HEAD OF DEPARTMENT', '', ''],
+        ["PRINCIPAL'S COMMENT", '', ''],
+      ],
+    },
+  };
+};
 
 const download = async (format, button) => {
   showError('');
+  const book = activeBook();
   const t = readTitle();
   const problem = titleProblem(t);
   if (problem) { showError(problem); $('rwSchool').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
-  if (!entries.length) return showError('Add at least one entry first.');
+  if (!book || !book.entries.length) return showError('Add at least one lesson first.');
   if (!(window.jspdf?.jsPDF && window.docx && window.DocExport)) {
     return showError('The download tools did not load. Check your internet connection and refresh the page.');
   }
 
   saveTitle();
-  const specs = [buildSpec(t, sortedEntries())];
-  const base = ['Record_of_Work', DocExport.safeName(t.grade), DocExport.safeName(t.area), `Term${t.term}`, t.year].join('_');
+  const specs = [buildSpec(t, book)];
+  const base = ['Record_of_Work', DocExport.safeName(gradeName(book.grade) + (book.stream ? ` ${book.stream}` : '')), DocExport.safeName(book.area),
+    book.weekNo ? `Week${book.weekNo}` : book.weekStart, `Term${book.term}`].join('_');
 
   const original = button.innerHTML;
   button.disabled = true;
@@ -276,8 +374,7 @@ const download = async (format, button) => {
   $('rwSchool').value  = saved.school  || '';
   $('rwTeacher').value = saved.teacher || '';
   $('rwTsc').value     = saved.tsc     || '';
-  $('rwYear').value    = saved.year    || String(new Date().getFullYear());
-  $('rwDate').value    = todayIso();
+  $('rwWeekDate').value = todayIso();
   try {
     const school = JSON.parse(localStorage.getItem('sa_school') || 'null');
     const name = school?.schoolName || school?.name;
@@ -288,7 +385,6 @@ const download = async (format, button) => {
 })();
 
 $('rwGrade').addEventListener('change', fillAreas);
-$('rwArea').addEventListener('change', fillStrands);
 $('rwStrand').addEventListener('change', fillSubs);
 $('rwSub').addEventListener('change', fillTopics);
 $('rwTopic').addEventListener('change', () => {
@@ -300,25 +396,66 @@ $('rwTopic').addEventListener('change', () => {
   }
 });
 $('rwWork').addEventListener('input', () => { $('rwWork').dataset.fromTopic = '0'; });
+
+$('rwStart').addEventListener('click', () => {
+  showError('');
+  const design = designOf($('rwArea').value);
+  const weekDate = $('rwWeekDate').value;
+  if (!design) return showError('Please choose the grade and the learning area.');
+  if (!weekDate) return showError('Please choose a date in the week.');
+  startBook({
+    designKey: design.key, grade: design.grade, area: design.learningArea,
+    stream: $('rwStream').value.trim(), term: $('rwTerm').value,
+    weekNo: $('rwWeekNo').value.trim(), weekDate,
+  });
+});
+$('rwBooks').addEventListener('click', (ev) => {
+  const open = ev.target.closest('[data-open]');
+  if (open) openBook(open.dataset.open);
+});
+$('rwBack').addEventListener('click', showList);
+$('rwNext').addEventListener('click', () => {
+  const b = activeBook();
+  if (!b) return;
+  startBook({
+    designKey: b.designKey, grade: b.grade, area: b.area, stream: b.stream, term: b.term,
+    weekNo: b.weekNo && /^\d+$/.test(b.weekNo) ? String(Number(b.weekNo) + 1) : '',
+    weekDate: addDays(b.weekStart, 7),
+  });
+});
+$('rwDelBook').addEventListener('click', () => {
+  const b = activeBook();
+  if (!b) return;
+  if (!window.confirm('Delete this whole weekly record from this phone? Download it first if you still need it.')) return;
+  books = books.filter((x) => x.id !== b.id);
+  saveBooks();
+  showList();
+});
+$('rwDays').addEventListener('click', (ev) => {
+  const btn = ev.target.closest('[data-day]');
+  if (!btn) return;
+  selectedDay = btn.dataset.day;
+  if (editingId) resetForm();
+  renderDays();
+});
 $('rwAdd').addEventListener('click', addEntry);
 $('rwCancel').addEventListener('click', resetForm);
 $('rwBody').addEventListener('click', (ev) => {
   const edit = ev.target.closest('[data-edit]');
   const del  = ev.target.closest('[data-del]');
-  if (edit) return startEdit(Number(edit.dataset.edit));
-  if (del && window.confirm('Delete this entry?')) {
-    entries = entries.filter((e) => e.id !== Number(del.dataset.del));
-    if (editingId === Number(del.dataset.del)) resetForm();
+  const book = activeBook();
+  if (edit) return startEdit(edit.dataset.edit);
+  if (del && book && window.confirm('Delete this lesson?')) {
+    book.entries = book.entries.filter((e) => e.id !== del.dataset.del);
+    if (editingId === del.dataset.del) resetForm();
+    saveBooks();
+    renderDays();
     renderEntries();
   }
 });
 document.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => download(b.dataset.fmt, b)));
-['rwSchool', 'rwTeacher', 'rwTsc', 'rwYear'].forEach((id) => $(id).addEventListener('change', saveTitle));
+['rwSchool', 'rwTeacher', 'rwTsc'].forEach((id) => $(id).addEventListener('change', saveTitle));
 
-/* Nothing is saved on the server, so warn before the entries are lost */
-window.addEventListener('beforeunload', (ev) => {
-  if (entries.length) { ev.preventDefault(); ev.returnValue = ''; }
-});
-
-renderEntries();
+books = loadBooks();
+renderBooks();
 loadDesigns();
