@@ -117,16 +117,19 @@ const loadTopics = async (s) => {
   const design = currentDesign();
   const sel = $('lpLesson');
   if (!design) return;
-  let groups = [];
+  let names = [];
   try {
     const res = await API.post('/schemes/topics', { designKey: design.key, subStrandId: s.id });
     if (token !== labelToken) return;
-    if (res?.ok) groups = res.data.groups || [];
-  } catch { /* the whole sub-strand is offered below */ }
-  /* If the lessons could not be loaded, the sub-strand itself is the one lesson */
-  if (!groups.length) groups = [{ no: 1, label: s.name, from: 1, to: Number(s.lessons) || 1, covers: [] }];
+    if (res?.ok) names = res.data.topics || [];
+  } catch { /* numbered lessons are offered below */ }
+  /* One plan is for ONE lesson: the list has every lesson of the sub-strand, one by one */
+  const total = Math.max(1, Number(s.lessons) || names.length || 1);
+  const groups = Array.from({ length: total }, (_, i) => ({
+    no: i + 1, label: String(names[i] || '').trim() || s.name, from: i + 1, to: i + 1, covers: [],
+  }));
   topicGroups = groups;
-  sel.innerHTML = groups.map((g, i) => `<option value="${i}">${esc(g.label)}</option>`).join('');
+  sel.innerHTML = groups.map((g, i) => `<option value="${i}">Lesson ${g.no}: ${esc(g.label)}</option>`).join('');
   sel.disabled = false;
 };
 
@@ -192,6 +195,7 @@ const sections = (cur) => {
   const c = lesson.content;
   const total = cur.designMinutes;
   const topic = cur.topicLabel;
+  const book = (cur.fields.book || '').trim();
 
   const parts = (c.development || []).filter((d) => d && (d.title || (d.steps || []).length));
   const steps = (d) => (d.steps || []).map((x) => `- ${String(x).replace(/^[•\-\s]+/, '')}`).join('\n');
@@ -199,41 +203,66 @@ const sections = (cur) => {
   const devMinutes = Math.max(10, total - 15);
   const t1 = rest.length ? Math.round(devMinutes * 0.4 / 5) * 5 || 5 : devMinutes;
   const devRows = [];
-  if (first) devRows.push([E.dev1, E.guide(first.title || topic), steps(first), `${t1} ${E.min}`]);
+  const bookStep = book ? `${lang === 'sw' ? 'Waongoze wanafunzi kufanya shughuli na mifano katika' : 'Guide learners through the activities and examples in'} ${book}.` : '';
+  if (first) devRows.push([E.dev1, E.guide(first.title || topic), [bookStep && `- ${bookStep}`, steps(first)].filter(Boolean).join('\n'), `${t1} ${E.min}`]);
   if (rest.length) {
     devRows.push([E.dev2, E.guide(rest.map((d) => d.title).filter(Boolean).join('; ') || topic), rest.map(steps).filter(Boolean).join('\n'), `${devMinutes - t1} ${E.min}`]);
   }
 
+  /* Key inquiry questions that are about THIS lesson (up to three). The design's questions cover the whole
+     sub-strand, so each one is kept only if it shares a word with the lesson or its outcomes. */
+  const stems = (text) => new Set((String(text || '').toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) || []).map((w) => w.slice(0, 5)));
+  const kiqs = (c.kiqs || []).filter(Boolean);
+  /* words every question of the sub-strand shares ("hard", "water") say nothing about which lesson it is for */
+  const common = new Set(stems(cur.fields.sub));
+  const seen = new Map();
+  kiqs.forEach((q) => stems(q).forEach((w) => seen.set(w, (seen.get(w) || 0) + 1)));
+  seen.forEach((n, w) => { if (kiqs.length >= 3 && n >= 2) common.add(w); });
+  const lessonWords = new Set([...stems([topic, ...(c.outcomes || [])].join(' '))].filter((w) => !common.has(w)));
+  const fit = (q) => [...stems(q)].filter((w) => lessonWords.has(w)).length;
+  let shownKiqs = kiqs.map((q) => ({ q, n: fit(q) })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n).slice(0, 3).map((x) => x.q);
+  /* none of them fits this lesson: ask one plain question about it rather than show one about something else */
+  if (!shownKiqs.length && topic) shownKiqs = [lang === 'sw' ? `Tunajifunza nini kuhusu ${topic}?` : `What do we need to know about ${topic.charAt(0).toLowerCase()}${topic.slice(1)}?`];
+  const resources = [...(book ? [book] : []), ...(typedResources(cur) || c.resources || [])];
+  let n = 0;
+  const H = (label) => ({ heading: `${++n}. ${label}` });
+
   const rows = [
-    { heading: `1. ${L.outcomes}` },
+    H(L.outcomes),
     { text: `${L.outcomesLead}\n${numbered(c.outcomes)}` },
-    { heading: `2. ${L.kiq}` },
-    { text: dashed(c.kiqs) },
-    { heading: `3. ${X.competencies}` },
+    H(L.kiq),
+    { text: dashed(shownKiqs) },
+    H(X.competencies),
     { text: dashed(c.competencies) },
-    { heading: `4. ${X.pcis}` },
+    H(X.pcis),
     { text: dashed((c.pcis || []).map((i) => String(i).split(':')[0].trim())) },
-    { heading: `5. ${X.values}` },
+    H(X.values),
     { text: dashed((c.values || []).map((i) => String(i).split(':')[0].trim())) },
-    { heading: `6. ${L.resources}` },
-    { text: dashed(typedResources(cur) || c.resources) },
-    { heading: `7. ${L.development}` },
+    H(L.resources),
+    { text: dashed(resources) },
+    H(L.organisation),
+    { text: c.organisation || '' },
+    H(L.development),
     { text: E.breakdown(total) },
     { cells: [E.stage, E.teacherAct, E.learnerAct, E.time], bold: true },
     [L.introduction, (c.introduction || []).join(' '), E.introL, `5 ${E.min}`],
     ...devRows,
     [L.conclusion, (c.conclusion || []).join(' ') || E.concT, E.concL, `5 ${E.min}`],
     [L.reflection, E.refT, E.refL, `5 ${E.min}`],
-    { heading: `8. ${L.assessment}` },
+    H(L.assessment),
     { text: `${E.assessLead}\n${dashed(c.assessment)}` },
-    { heading: `9. ${E.extension}` },
+    H(E.extension),
     { text: (c.extended || []).length ? dashed(c.extended) : E.extText(topic) },
-    { heading: `10. ${E.parental}` },
+    H(E.parental),
     { text: E.parText(topic) },
-    { heading: `11. ${E.reflection}` },
+    H(E.reflection),
     { text: '\n\n\n' },
   ];
-  return rows.filter((r) => !(r.text !== undefined && !String(r.text).trim() && r.text !== '\n\n\n'));
+  /* a heading with nothing under it is left out, and the numbers close up */
+  const empty = (r) => r && r.text !== undefined && !String(r.text).trim() && r.text !== '\n\n\n';
+  const kept = rows.filter((r, i) => !empty(r) && !(r.heading !== undefined && empty(rows[i + 1])));
+  let k = 0;
+  return kept.map((r) => (r.heading !== undefined ? { heading: `${++k}. ${r.heading.replace(/^\d+\.\s*/, '')}` } : r));
 };
 
 const buildSpec = (cur) => {
@@ -279,6 +308,7 @@ const readFields = () => {
     roll   : $('lpRoll').value.trim(),
     date   : $('lpDate').value,
     time   : $('lpTime').value.trim(),
+    book   : $('lpBook').value.trim(),
     strand : sub?.strand || '',
     sub    : sub?.name || '',
   };
