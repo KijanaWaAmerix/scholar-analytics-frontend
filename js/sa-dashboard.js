@@ -6,7 +6,7 @@
 /* ── Auth guard — superadmin only ─────────────────────────── */
 const saUser = Auth.getUser();
 if (!saUser || saUser.role !== 'superadmin') {
-  window.location.href = 'sa-login.html';
+  window.location.href = 'login.html';
 }
 
 /* Set name */
@@ -16,7 +16,7 @@ if (nameEl) nameEl.textContent = saUser?.fullName?.split(' ')[0] || 'SuperAdmin'
 /* Logout */
 document.getElementById('saLogoutBtn')?.addEventListener('click', () => {
   Auth.clearSession();
-  window.location.href = 'sa-login.html';
+  window.location.href = 'login.html';
 });
 
 /* ══════════════════════════════════════════════════════════

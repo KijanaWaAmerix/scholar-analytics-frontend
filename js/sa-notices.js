@@ -1,9 +1,9 @@
 /* SuperAdmin — announcements + support inbox */
 const saUser = Auth.getUser();
-if (!saUser || saUser.role !== 'superadmin') window.location.href = 'sa-login.html';
+if (!saUser || saUser.role !== 'superadmin') window.location.href = 'login.html';
 const nameEl = document.getElementById('saAdminName');
 if (nameEl) nameEl.textContent = saUser?.fullName?.split(' ')[0] || 'SuperAdmin';
-document.getElementById('saLogoutBtn')?.addEventListener('click', () => { Auth.clearSession(); window.location.href = 'sa-login.html'; });
+document.getElementById('saLogoutBtn')?.addEventListener('click', () => { Auth.clearSession(); window.location.href = 'login.html'; });
 
 const msgOf = r => (r && r.data && r.data.message) || 'Failed';
 

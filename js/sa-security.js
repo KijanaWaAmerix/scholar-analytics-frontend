@@ -1,12 +1,12 @@
 /* SuperAdmin — Security: change own login + audit trail / login history */
 const saUser = Auth.getUser();
-if (!saUser || saUser.role !== 'superadmin') window.location.href = 'sa-login.html';
+if (!saUser || saUser.role !== 'superadmin') window.location.href = 'login.html';
 
 const nameEl = document.getElementById('saAdminName');
 if (nameEl) nameEl.textContent = saUser?.fullName?.split(' ')[0] || 'SuperAdmin';
 document.getElementById('saLogoutBtn')?.addEventListener('click', () => {
   Auth.clearSession();
-  window.location.href = 'sa-login.html';
+  window.location.href = 'login.html';
 });
 
 let kind = '', page = 1, pages = 1;
@@ -53,7 +53,7 @@ document.getElementById('saveCreds').addEventListener('click', async () => {
     if (!r.ok) { msg.textContent = (r.data && r.data.message) || 'Could not save.'; return; }
     msg.style.color = '#1e7e34';
     msg.textContent = 'Saved. Signing you out — log in with the new details.';
-    setTimeout(() => { Auth.clearSession(); window.location.href = 'sa-login.html'; }, 1500);
+    setTimeout(() => { Auth.clearSession(); window.location.href = 'login.html'; }, 1500);
   } catch (err) {
     msg.textContent = err.message || 'Could not save.';
   }

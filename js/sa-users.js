@@ -5,7 +5,7 @@
 
 const saUser = Auth.getUser();
 if (!saUser || saUser.role !== 'superadmin') {
-  window.location.href = 'sa-login.html';
+  window.location.href = 'login.html';
 }
 
 const nameEl = document.getElementById('saAdminName');
@@ -13,7 +13,7 @@ if (nameEl) nameEl.textContent = saUser?.fullName?.split(' ')[0] || 'SuperAdmin'
 
 document.getElementById('saLogoutBtn')?.addEventListener('click', () => {
   Auth.clearSession();
-  window.location.href = 'sa-login.html';
+  window.location.href = 'login.html';
 });
 
 const AV = ['av-blue','av-green','av-orange','av-purple','av-teal','av-red'];

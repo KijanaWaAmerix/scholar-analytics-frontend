@@ -23,6 +23,8 @@ const toggleIcon     = document.getElementById('toggleIcon');
 const suspensionScreen = document.getElementById('suspensionScreen');
 const suspensionReason = document.getElementById('suspensionReasonText');
 const tryAgainBtn    = document.getElementById('tryAgainBtn');
+const codeField      = document.getElementById('codeField');
+const codeInput      = document.getElementById('code');
 
 /* ══════════════════════════════════════════════════════════
    HELPERS
@@ -53,8 +55,15 @@ function clearErrors() {
 /* ══════════════════════════════════════════════════════════
    REDIRECT IF ALREADY LOGGED IN
 ══════════════════════════════════════════════════════════ */
+/* One sign-in page for everybody: the account's role decides where it lands. */
+function landingPage(user) {
+  if (user?.role === 'superadmin') return 'sa-dashboard.html';
+  if (user?.role === 'librarian')  return 'library-desk.html';
+  return 'dashboard.html';
+}
+
 if (Auth.isLoggedIn()) {
-  window.location.href = Auth.getUser()?.role === 'librarian' ? '../pages/library-desk.html' : '../pages/dashboard.html';
+  window.location.href = landingPage(Auth.getUser());
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -139,7 +148,10 @@ loginForm?.addEventListener('submit', async (e) => {
   setLoading(true);
 
   /* API call */
-  const result = await API.post('/auth/login', { email, password });
+  const payload = { email, password };
+  const code = (codeInput?.value || '').trim();
+  if (code) payload.code = code;
+  const result = await API.post('/auth/login', payload);
 
   setLoading(false);
 
@@ -147,9 +159,17 @@ loginForm?.addEventListener('submit', async (e) => {
 
   /* Handle errors */
   if (!result.ok) {
-    const code = result.data?.errorCode;
+    const errorCode = result.data?.errorCode;
 
-    if (code === 'SCHOOL_LOCKED' || code === 'SUBSCRIPTION_EXPIRED') {
+    /* Accounts with two-step login switched on ask for the 6-digit code here */
+    if (errorCode === 'TOTP_REQUIRED' || errorCode === 'TOTP_INVALID') {
+      if (codeField) codeField.style.display = 'block';
+      codeInput?.focus();
+      showLoginError(result.data.message);
+      return;
+    }
+
+    if (errorCode === 'SCHOOL_LOCKED' || errorCode === 'SUBSCRIPTION_EXPIRED') {
       if (suspensionScreen) {
         suspensionScreen.classList.add('visible');
         if (suspensionReason) {
@@ -174,5 +194,5 @@ loginForm?.addEventListener('submit', async (e) => {
   }
 
   Auth.setSession(token, user);
-  window.location.href = user?.role === 'librarian' ? 'library-desk.html' : 'dashboard.html';
+  window.location.href = landingPage(user);
 });
