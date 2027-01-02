@@ -109,7 +109,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <h2 class="page-header-title">Lesson Plan</h2>
-          <p class="page-header-sub">Fill in the details at the top, choose the topic, and get one comprehensive lesson plan.</p>
+          <p class="page-header-sub">Fill in the details at the top, choose the lesson to be taught, and get one comprehensive lesson plan.</p>
         </div>
       </div>
 
@@ -146,9 +146,13 @@
             <label for="lpSub">Sub-strand</label>
             <select id="lpSub" disabled></select>
           </div>
+          <div class="sch-field">
+            <label for="lpLesson">Lesson to be taught</label>
+            <select id="lpLesson" disabled></select>
+          </div>
           <div class="sch-field" style="grid-column:1/-1">
-            <label for="lpTopic">What is this lesson about? (optional)</label>
-            <textarea id="lpTopic" rows="3" maxlength="3000" placeholder="Leave blank to plan from the start of the sub-strand. Or type what this lesson is about, for example: Calculating pressure in liquids using P = hρg. The notes are searched for it and the lesson is planned from what is found."></textarea>
+            <label for="lpTopic">Or type the lesson yourself (optional)</label>
+            <textarea id="lpTopic" rows="3" maxlength="3000" placeholder="Type the lesson or paste a few lines, for example: Calculating pressure in liquids using P = hρg. The notes are searched for it and the lesson is planned from what is found. Leave blank to use the lesson chosen above."></textarea>
           </div>
           <div class="sch-field">
             <label for="lpFrom">Where the lesson comes from</label>
