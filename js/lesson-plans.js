@@ -106,7 +106,7 @@ const onSubChange = () => {
   const sel = $('lpLesson');
   topicGroups = [];
   if (!s) { sel.disabled = true; return; }
-  sel.innerHTML = '<option value="0">Loading the topics…</option>';
+  sel.innerHTML = '<option value="0">Loading the lessons…</option>';
   sel.disabled = true;
   loadTopics(s);
 };
@@ -123,7 +123,7 @@ const loadTopics = async (s) => {
     if (token !== labelToken) return;
     if (res?.ok) groups = res.data.groups || [];
   } catch { /* the whole sub-strand is offered below */ }
-  /* If the topics could not be loaded, the sub-strand itself is one topic */
+  /* If the lessons could not be loaded, the sub-strand itself is the one lesson */
   if (!groups.length) groups = [{ no: 1, label: s.name, from: 1, to: Number(s.lessons) || 1, covers: [] }];
   topicGroups = groups;
   sel.innerHTML = groups.map((g, i) => `<option value="${i}">${esc(g.label)}</option>`).join('');
@@ -299,7 +299,7 @@ const write = async () => {
 
   const design = currentDesign();
   const group = topicGroups[Number($('lpLesson').value)] || topicGroups[0];
-  if (!group) return showError('Please wait for the topics to load, then choose one.');
+  if (!group) return showError('Please wait for the lessons to load, then choose one.');
   const btn = $('lpWrite');
   const label = btn.innerHTML;
   btn.disabled = true;
@@ -342,7 +342,7 @@ const render = () => {
   const src = current.lesson.source;
   $('lpSource').textContent =
       src === 'notes'  ? 'This lesson was built from your saved notes and the curriculum design, without AI. Try again later for a fuller version.'
-    : src === 'design' ? 'This lesson was built from the curriculum design only. Try again later, or add notes for this topic.'
+    : src === 'design' ? 'This lesson was built from the curriculum design only. Try again later, or add notes for this lesson.'
     : '';
   $('lpResult').hidden = false;
   $('lpResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
