@@ -581,8 +581,22 @@ const schemeColumns = (withDates) => [
   { header: 'Key inquiry questions',      width: 11 },
   { header: 'Learning resources',         width: 10 },
   { header: 'Assessment',                 width: 9 },
-  { header: 'Reflection',                 width: 9.5 },
+  { header: 'Remarks',                    width: 9.5 },
 ];
+
+/* Sign-off table at the end of the scheme of work and the record of work */
+const SIGNOFF = () => ({
+  columns: [
+    { header: '',          width: 30 },
+    { header: 'Comments',  width: 48 },
+    { header: 'Signature', width: 22 },
+  ],
+  rows: [
+    ['SUBJECT HEAD', '', ''],
+    ['HEAD OF DEPARTMENT', '', ''],
+    ['DEPUTY PRINCIPAL / PRINCIPAL', '', ''],
+  ],
+});
 
 const buildSchemeSpec = (t, rows, withDates = false) => {
   const body = [];
@@ -611,7 +625,7 @@ const buildSchemeSpec = (t, rows, withDates = false) => {
 
   const columns = schemeColumns(withDates);
   /* the text columns share the page by how much they hold, so no column wraps into a tall strip */
-  const flex = columns.map((c, i) => i).filter((i) => !['Week', 'Lesson', 'Date', 'Reflection'].includes(columns[i].header));
+  const flex = columns.map((c, i) => i).filter((i) => !['Week', 'Lesson', 'Date', 'Remarks'].includes(columns[i].header));
 
   return {
     orientation: 'landscape',
@@ -626,7 +640,7 @@ const buildSchemeSpec = (t, rows, withDates = false) => {
     ],
     columns: DocExport.fitWidths(columns, body, flex).map((c) => (c.header === 'Specific learning outcomes' ? { ...c, hang: true } : c)),
     rows   : body,
-    endLine: 'REFLECTION / INSPECTOR:',
+    extra  : SIGNOFF(),
   };
 };
 
@@ -662,18 +676,7 @@ const buildRecordSpecs = (t, rows, onlyWeek, topicOf = {}) => {
       const topic = topicOf[`${r.subStrandId}:${r.lessonInSubStrand}`] || lessonFor(r)?.focus || '';
       return [dateLabel(r), `Lesson ${r.lessonOfWeek}`, topic ? `${r.subStrand}: ${topic}` : r.subStrand, '', ''];
     }),
-    extra: {
-      columns: [
-        { header: '',         width: 30 },
-        { header: 'Comments', width: 48 },
-        { header: 'Signature', width: 22 },
-      ],
-      rows: [
-        ['SUBJECT HEAD', '', ''],
-        ['HEAD OF DEPARTMENT', '', ''],
-        ["PRINCIPAL'S COMMENT", '', ''],
-      ],
-    },
+    extra: SIGNOFF(),
   }));
 };
 
