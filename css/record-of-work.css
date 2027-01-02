@@ -1,0 +1,51 @@
+/* Record of Work: teacher's logbook page */
+.sch-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #d5dde8);
+  border-radius: 8px;
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  background: #fff;
+  color: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.sch-field textarea:focus { outline: 2px solid var(--primary, #1e3a8a); outline-offset: 1px; }
+
+.rw-table-wrap { overflow-x: auto; padding: 0 18px 18px; }
+.rw-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.rw-table th {
+  text-align: left; padding: 10px 12px; background: #f1f5f9;
+  font-size: var(--text-xs); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+}
+.rw-table td { padding: 10px 12px; border-top: 1px solid #e3eaf3; vertical-align: top; }
+.rw-table small { opacity: .75; }
+.rw-actions { white-space: nowrap; text-align: right; }
+
+@media (max-width: 700px) {
+  .rw-table-wrap { padding: 0 8px 14px; }
+  .rw-table th:nth-child(2), .rw-table td:nth-child(2) { min-width: 150px; }
+  .sch-field[style*="span 2"] { grid-column: auto !important; }
+}
+
+/* Weekly records */
+.rw-bar { padding: 0 18px 16px; flex-wrap: wrap; }
+.rw-books { padding: 0 18px 18px; display: grid; gap: 10px; }
+.rw-book {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 12px 14px; border: 1px solid #e3eaf3; border-radius: 10px; background: #fff;
+}
+.rw-book strong { display: block; }
+.rw-book span { font-size: var(--text-sm); opacity: .75; }
+.rw-empty { text-align: center; opacity: .7; padding: 18px; }
+.rw-days { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 18px 6px; }
+.rw-day {
+  flex: 1 1 88px; min-width: 88px; padding: 8px 6px; border: 1px solid #d5dde8; border-radius: 10px;
+  background: #fff; font: inherit; font-size: var(--text-sm); cursor: pointer; text-align: center; color: inherit;
+}
+.rw-day small { display: block; opacity: .7; }
+.rw-day.is-active { background: var(--primary, #1e3a8a); border-color: var(--primary, #1e3a8a); color: #fff; }
+.rw-day.is-active small { opacity: .9; }
+.rw-dayhead td { background: #f8fafc; font-weight: 600; }
