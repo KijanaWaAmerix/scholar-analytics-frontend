@@ -1,0 +1,31 @@
+/* Record of Work: teacher's logbook page */
+.sch-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border, #d5dde8);
+  border-radius: 8px;
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  background: #fff;
+  color: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+.sch-field textarea:focus { outline: 2px solid var(--primary, #1e3a8a); outline-offset: 1px; }
+
+.rw-table-wrap { overflow-x: auto; padding: 0 18px 18px; }
+.rw-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.rw-table th {
+  text-align: left; padding: 10px 12px; background: #f1f5f9;
+  font-size: var(--text-xs); letter-spacing: .05em; text-transform: uppercase; white-space: nowrap;
+}
+.rw-table td { padding: 10px 12px; border-top: 1px solid #e3eaf3; vertical-align: top; }
+.rw-table small { opacity: .75; }
+.rw-actions { white-space: nowrap; text-align: right; }
+
+@media (max-width: 700px) {
+  .rw-table-wrap { padding: 0 8px 14px; }
+  .rw-table th:nth-child(2), .rw-table td:nth-child(2) { min-width: 150px; }
+  .sch-field[style*="span 2"] { grid-column: auto !important; }
+}
