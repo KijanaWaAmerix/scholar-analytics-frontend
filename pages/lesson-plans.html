@@ -109,7 +109,7 @@
       <div class="page-header">
         <div class="page-header-left">
           <h2 class="page-header-title">Lesson Plan</h2>
-          <p class="page-header-sub">Fill in the details at the top, choose the lesson to be taught, and get one comprehensive lesson plan.</p>
+          <p class="page-header-sub">Tell the app what you will teach today. It finds your notes, builds the lesson plan, and you can edit it before you download.</p>
         </div>
       </div>
 
@@ -138,6 +138,12 @@
             <label for="lpRoll">Roll (number of learners)</label>
             <input type="number" id="lpRoll" min="0" max="200"/>
           </div>
+
+          <div class="sch-field" style="grid-column:1/-1">
+            <label for="lpTopic">What will you teach today?</label>
+            <textarea id="lpTopic" rows="3" maxlength="3000" placeholder="Tell the app in your own words, for example: Pollination in plants by agents such as insects, wind and rainfall. The saved notes are searched for it and the lesson plan is built from what is found."></textarea>
+            <small class="sch-doc-note" id="lpSuggest" style="display:block;margin-top:4px"></small>
+          </div>
           <div class="sch-field">
             <label for="lpStrand">Strand</label>
             <select id="lpStrand" disabled></select>
@@ -147,12 +153,12 @@
             <select id="lpSub" disabled></select>
           </div>
           <div class="sch-field">
-            <label for="lpLesson">Lesson to be taught</label>
+            <label for="lpLesson">Lesson to be taught (from the design)</label>
             <select id="lpLesson" disabled></select>
           </div>
           <div class="sch-field" style="grid-column:1/-1">
-            <label for="lpTopic">Or type the lesson yourself (optional)</label>
-            <textarea id="lpTopic" rows="3" maxlength="3000" placeholder="Type the lesson or paste a few lines, for example: Calculating pressure in liquids using P = hρg. The notes are searched for it and the lesson is planned from what is found. Leave blank to use the lesson chosen above."></textarea>
+            <label for="lpOwn">Your own notes for this lesson (optional)</label>
+            <textarea id="lpOwn" rows="4" maxlength="6000" placeholder="Paste your notes or key points here. They are used together with the saved notes, and are the only notes used when we have none for this lesson."></textarea>
           </div>
           <div class="sch-field" style="grid-column:1/-1">
             <label for="lpBook">Book and pages (optional)</label>

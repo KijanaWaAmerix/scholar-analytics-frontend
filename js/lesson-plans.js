@@ -133,6 +133,29 @@ const loadTopics = async (s) => {
   sel.disabled = false;
 };
 
+/* ── Suggest the sub-strand from what the teacher typed ───── */
+const stemSet = (text) => new Set((String(text || '').toLowerCase().match(/[a-z\u00c0-\u024f]{4,}/g) || []).map((w) => w.slice(0, 5)));
+const suggestSub = () => {
+  const typed = $('lpTopic').value.trim();
+  const design = currentDesign();
+  const note = $('lpSuggest');
+  note.textContent = '';
+  if (typed.length < 4 || !design) return;
+  const want = stemSet(typed);
+  const ranked = design.subStrands
+    .map((s) => ({ s, n: [...stemSet(`${s.name} ${s.strand}`)].filter((w) => want.has(w)).length }))
+    .filter((x) => x.n > 0).sort((a, b) => b.n - a.n);
+  if (!ranked.length || (ranked[1] && ranked[1].n === ranked[0].n)) return;          /* no clear winner: leave the choice to the teacher */
+  const best = ranked[0].s;
+  if (best.id !== $('lpSub').value) {
+    $('lpStrand').value = best.strandId;
+    onStrandChange();
+    $('lpSub').value = best.id;
+    onSubChange();
+  }
+  note.textContent = `Sub-strand chosen for you: ${best.id} ${best.name}. Change it below if it is wrong.`;
+};
+
 /* ── Text of the lesson plan ──────────────────────────────── */
 const TEXT = {
   en: { school: 'SCHOOL', teacher: 'TEACHER', area: 'LEARNING AREA', grade: 'GRADE', roll: 'ROLL', date: 'DATE', time: 'TIME',
@@ -283,7 +306,7 @@ const buildSpec = (cur) => {
       [[X.strand, f.strand]],
       [[X.sub, f.sub]],
       [[E.lessonTitle, cur.topicLabel]],
-      [[E.dur, `${cur.designMinutes} ${X.minutes}`], [E.lessonNo, String(cur.lesson.lessonNo || 1)]],
+      [[E.dur, `${cur.designMinutes} ${X.minutes}`], ...(cur.typed ? [] : [[E.lessonNo, String(cur.lesson.lessonNo || 1)]])],
     ],
     noHead: true,
     columns: [
@@ -292,7 +315,7 @@ const buildSpec = (cur) => {
       { header: E.learnerAct, width: 36 },
       { header: E.time, width: 8 },
     ],
-    rows: sections(cur),
+    rows: cur.rows || sections(cur),
   };
 };
 
@@ -342,6 +365,7 @@ const write = async () => {
     const body = {
       designKey: design.key, subStrandId: $('lpSub').value, from: group.from, to: group.to,
       source: $('lpFrom').value, topic: typed || listed,
+      ...($('lpOwn').value.trim() ? { teacherNotes: $('lpOwn').value.trim() } : {}),
     };
     let res = await API.post('/schemes/content', body);
     if (!res?.ok && (!res?.status || res.status >= 500)) res = await API.post('/schemes/content', body);
@@ -353,6 +377,9 @@ const write = async () => {
       fields: f, designMinutes: design.lessonMinutes || 40,
       topicLabel: typed ? (typed.length > 60 ? `${typed.slice(0, 57)}…` : typed) : group.label,
     };
+    current.typed = Boolean(typed);                   /* a typed lesson has no lesson number */
+    current.stats = res.data.stats || null;
+    current.rows = sections(current);                 /* the teacher can edit these before downloading */
     render();
   } finally {
     btn.disabled = false;
@@ -361,22 +388,36 @@ const write = async () => {
 };
 
 const render = () => {
-  const rows = sections(current);
-  $('lpPreview').innerHTML = rows.map((r) => {
+  const rows = current.rows || sections(current);
+  const cell = (tag, r, c, text) => `<${tag} contenteditable="true" spellcheck="true" data-r="${r}" data-c="${c}" style="text-align:left;vertical-align:top;white-space:pre-line">${esc(text)}</${tag}>`;
+  $('lpPreview').innerHTML = rows.map((r, i) => {
     if (r.heading !== undefined) return `<tr><th colspan="4" style="text-align:left;background:#f1f3f6">${esc(r.heading)}</th></tr>`;
-    if (r.text !== undefined)    return `<tr><td colspan="4" style="white-space:pre-line">${esc(r.text)}</td></tr>`;
+    if (r.text !== undefined)    return `<tr>${cell('td', i, 0, r.text).replace('<td ', '<td colspan="4" ')}</tr>`;
     if (r.cells)                 return `<tr>${r.cells.map((c) => `<th style="text-align:left;vertical-align:top">${esc(c)}</th>`).join('')}</tr>`;
-    return `<tr>${r.map((c, i) => `<${i === 0 ? 'th' : 'td'} style="text-align:left;vertical-align:top;white-space:pre-line">${esc(c)}</${i === 0 ? 'th' : 'td'}>`).join('')}</tr>`;
+    return `<tr>${r.map((c, k) => (k === 0 ? `<th style="text-align:left;vertical-align:top;white-space:pre-line">${esc(c)}</th>` : cell('td', i, k, c))).join('')}</tr>`;
   }).join('');
   $('lpDocName').textContent = `${current.fields.sub} – ${current.topicLabel}`;
   const src = current.lesson.source;
+  const st = current.stats;
+  const pieces = st ? st.definitions + st.facts + st.examples + st.activities : 0;
   $('lpSource').textContent =
-      src === 'notes'  ? 'This lesson was built from your saved notes and the curriculum design, without AI. Try again later for a fuller version.'
-    : src === 'design' ? 'This lesson was built from the curriculum design only. Try again later, or add notes for this lesson.'
-    : '';
+      src === 'own'    ? 'Built from the notes you pasted and the curriculum design, without AI. You can edit any part below before downloading.'
+    : src === 'notes'  ? `Built from your saved notes (${pieces} points found about this lesson) and the curriculum design, without AI. Read it and edit any part below before downloading.`
+    : src === 'design' ? 'No notes were found for this lesson, so this plan is built from the curriculum design only. Paste your own notes above for a fuller plan. You can edit any part below.'
+    : 'You can edit any part below before downloading.';
   $('lpResult').hidden = false;
   $('lpResult').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
+
+/* Keep what the teacher edits in the preview, so the PDF and Word file carry it */
+$('lpPreview').addEventListener('input', (e) => {
+  const td = e.target.closest('[data-r]');
+  if (!td || !current?.rows) return;
+  const row = current.rows[Number(td.dataset.r)];
+  const text = td.innerText.replace(/\n{3,}/g, '\n\n');
+  if (row.text !== undefined) row.text = text;
+  else if (Array.isArray(row)) row[Number(td.dataset.c)] = text;
+});
 
 /* ── Download / print ─────────────────────────────────────── */
 const exportDoc = async (format, button) => {
@@ -413,6 +454,7 @@ $('lpPickGrade').addEventListener('change', () => { fillSubjects(); onDesignChan
 $('lpStrand').addEventListener('change', onStrandChange);
 $('lpSub').addEventListener('change', onSubChange);
 $('lpWrite').addEventListener('click', write);
+$('lpTopic').addEventListener('change', suggestSub);
 document.querySelector('.sch-downloads').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-fmt]');
   if (btn) exportDoc(btn.dataset.fmt, btn);
