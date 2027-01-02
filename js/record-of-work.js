@@ -329,7 +329,7 @@ const buildSpec = (t, book) => {
       rows: [
         ['SUBJECT HEAD', '', ''],
         ['HEAD OF DEPARTMENT', '', ''],
-        ["PRINCIPAL'S COMMENT", '', ''],
+        ['DEPUTY PRINCIPAL / PRINCIPAL', '', ''],
       ],
     },
   };
