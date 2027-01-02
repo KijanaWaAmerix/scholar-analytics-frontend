@@ -74,14 +74,27 @@ const fillSubjects = () => {
 
 const currentSub = () => currentDesign()?.subStrands.find((s) => s.id === $('lpSub').value);
 
+/* Strand first, then only the sub-strands of that strand */
 const onDesignChange = () => {
+  const design = currentDesign();
+  const strand = $('lpStrand');
+  if (!design) { strand.disabled = true; $('lpSub').disabled = true; return; }
+  const seen = [];
+  design.subStrands.forEach((s) => { if (!seen.some((g) => g.id === s.strandId)) seen.push({ id: s.strandId, name: s.strand }); });
+  strand.innerHTML = seen.map((g) => `<option value="${esc(g.id)}">${esc(g.id)} ${esc(g.name)}</option>`).join('');
+  strand.disabled = !seen.length;
+  onStrandChange();
+};
+
+const onStrandChange = () => {
   const design = currentDesign();
   const sub = $('lpSub');
   if (!design) { sub.disabled = true; return; }
   sub.innerHTML = design.subStrands
+    .filter((s) => s.strandId === $('lpStrand').value)
     .map((s) => `<option value="${esc(s.id)}">${esc(s.id)} ${esc(s.name)}</option>`)
     .join('');
-  sub.disabled = false;
+  sub.disabled = !sub.options.length;
   onSubChange();
 };
 
@@ -93,7 +106,6 @@ const onSubChange = () => {
   const sel = $('lpLesson');
   topicGroups = [];
   if (!s) { sel.disabled = true; return; }
-  $('lpStrand').value = s.strand;
   sel.innerHTML = '<option value="0">Loading the topics…</option>';
   sel.disabled = true;
   loadTopics(s);
@@ -368,6 +380,7 @@ const exportDoc = async (format, button) => {
 /* ── Wire up ──────────────────────────────────────────────── */
 $('lpDesign').addEventListener('change', onDesignChange);
 $('lpPickGrade').addEventListener('change', () => { fillSubjects(); onDesignChange(); });
+$('lpStrand').addEventListener('change', onStrandChange);
 $('lpSub').addEventListener('change', onSubChange);
 $('lpWrite').addEventListener('click', write);
 document.querySelector('.sch-downloads').addEventListener('click', (e) => {

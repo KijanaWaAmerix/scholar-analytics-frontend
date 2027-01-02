@@ -22,8 +22,10 @@
 
 .sch-field select,
 .sch-field input,
+.sch-field textarea,
 .sch-holiday-row input {
   width        : 100%;
+  box-sizing   : border-box;
   padding      : 10px 12px;
   border       : 1px solid #d1dceb;
   border-radius: 8px;
@@ -32,7 +34,13 @@
   color        : var(--text-dark);
 }
 
+.sch-field select,
+.sch-field input:not([type="checkbox"]):not([type="radio"]) { min-height: 46px; line-height: 1.3; }
+.sch-field textarea { line-height: 1.45; resize: vertical; min-height: 96px; }
+.sch-field textarea:focus { outline: 2px solid var(--primary, #1e3a8a); outline-offset: 1px; }
 .sch-field select:disabled { background: var(--bg-light); color: var(--text-light); }
+/* filled in automatically from the chosen sub-strand: looks like a disabled box, not a typing box */
+.sch-field input[readonly] { background: var(--bg-light); color: var(--text-mid); cursor: default; }
 
 .sch-static {
   padding      : 10px 12px;
